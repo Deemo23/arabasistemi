@@ -1,0 +1,86 @@
+import { resolve, sep } from "path";
+
+export const PARCA_YUKLEME_UST_LIMITI = 5 * 1024 * 1024;
+
+const DOSYA_ADI_SEMA =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|gif)$/;
+
+const FOTO_URL_SEMA =
+  /^\/api\/uploads\/parcalar\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp|gif)$/;
+
+const MIME_HARITASI = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+} as const;
+
+export type ParcaResimUzantisi = keyof typeof MIME_HARITASI;
+
+export function parcaYuklemeKlasoru() {
+  return resolve(process.cwd(), "storage", "parcalar");
+}
+
+export function gecerliParcaDosyaAdi(dosyaAdi: string) {
+  return DOSYA_ADI_SEMA.test(dosyaAdi);
+}
+
+export function gecerliParcaFotoUrl(url: string) {
+  return FOTO_URL_SEMA.test(url);
+}
+
+export function parcaFotoUrl(dosyaAdi: string) {
+  return `/api/uploads/parcalar/${dosyaAdi}`;
+}
+
+export function parcaDosyaYolu(dosyaAdi: string) {
+  if (!gecerliParcaDosyaAdi(dosyaAdi)) return null;
+
+  const klasor = parcaYuklemeKlasoru();
+  const hedef = resolve(klasor, dosyaAdi);
+  if (hedef !== klasor && !hedef.startsWith(klasor + sep)) {
+    return null;
+  }
+  return hedef;
+}
+
+export function parcaIcerikTuru(dosyaAdi: string) {
+  const uzanti = dosyaAdi.split(".").pop();
+  if (!uzanti || !(uzanti in MIME_HARITASI)) return null;
+  return MIME_HARITASI[uzanti as ParcaResimUzantisi];
+}
+
+export function resimTurunuIceriktenBul(buf: Buffer): ParcaResimUzantisi | null {
+  if (buf.length < 12) return null;
+
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
+    return "jpg";
+  }
+
+  if (
+    buf[0] === 0x89 &&
+    buf[1] === 0x50 &&
+    buf[2] === 0x4e &&
+    buf[3] === 0x47 &&
+    buf[4] === 0x0d &&
+    buf[5] === 0x0a &&
+    buf[6] === 0x1a &&
+    buf[7] === 0x0a
+  ) {
+    return "png";
+  }
+
+  if (
+    buf.toString("ascii", 0, 4) === "RIFF" &&
+    buf.toString("ascii", 8, 12) === "WEBP"
+  ) {
+    return "webp";
+  }
+
+  const gifBaslik = buf.toString("ascii", 0, 6);
+  if (gifBaslik === "GIF87a" || gifBaslik === "GIF89a") {
+    return "gif";
+  }
+
+  return null;
+}

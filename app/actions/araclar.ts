@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
+import { gecerliParcaFotoUrl } from "@/lib/parca-yukleme";
 
 const AracEkleFormSchema = z.object({
   plate: z.string().trim().min(2, { error: "Plakayı yazın." }),
@@ -227,7 +228,11 @@ export async function parcaEkle(
   const { session } = await aracVeYetkiKontrol(aracId);
   const stockItemId = String(formData.get("stockItemId") ?? "").trim();
   const stoktanDus = formData.get("stoktanDus") === "on";
-  const photoUrl = String(formData.get("photoUrl") ?? "").trim() || undefined;
+  const photoUrlHam = String(formData.get("photoUrl") ?? "").trim();
+  if (photoUrlHam && !gecerliParcaFotoUrl(photoUrlHam)) {
+    return { hata: "Fotoğraf adresi geçersiz." };
+  }
+  const photoUrl = photoUrlHam || undefined;
   const numara = String(formData.get("number") ?? "").trim().slice(0, 100) || undefined;
   const marka = String(formData.get("brand") ?? "").trim().slice(0, 100) || undefined;
   const parcaTuru = String(formData.get("partType") ?? "").trim().slice(0, 100) || undefined;
