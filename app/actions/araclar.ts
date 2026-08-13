@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { guvenliParcaFotoUrl } from "@/lib/parca-yukleme";
+import type { Prisma } from "@/app/generated/prisma/client";
 
 const AracEkleFormSchema = z.object({
   plate: z.string().trim().min(2, { error: "Plakayı yazın." }),
@@ -278,32 +279,45 @@ export async function parcaEkle(
           orderBy: { quantity: "desc" },
         });
         if (!enStoklu) return { hata: "Bu parça numarasına ait stok kalmamış." };
-        await prisma.$transaction([
-          prisma.stockItem.update({
-            where: { id: enStoklu.id },
-            data: { quantity: { decrement: 1 } },
-          }),
-          prisma.part.create({
-            data: {
-              ...ortakData,
-              supplierId: gecerliSupplierId ?? enStoklu.supplierId ?? undefined,
-              stockItemId: enStoklu.id,
-              vehicleId: aracId,
-            },
-          }),
-        ]);
+        try {
+          await prisma.$transaction(async (tx) => {
+            await stokSatirindanBirDus(tx, {
+              id: enStoklu.id,
+              businessId: session.businessId,
+            });
+            await tx.part.create({
+              data: {
+                ...ortakData,
+                supplierId: gecerliSupplierId ?? enStoklu.supplierId ?? undefined,
+                stockItemId: enStoklu.id,
+                vehicleId: aracId,
+              },
+            });
+          });
+        } catch (e) {
+          if (e instanceof StokYokError) {
+            return { hata: e.message };
+          }
+          throw e;
+        }
       } else {
-        // Parça no yoksa sadece seçilen satırdan düş
-        if (stok.quantity <= 0) return { hata: "Bu parça stokta kalmamış." };
-        await prisma.$transaction([
-          prisma.stockItem.update({
-            where: { id: stok.id },
-            data: { quantity: { decrement: 1 } },
-          }),
-          prisma.part.create({
-            data: { ...ortakData, stockItemId: stok.id, vehicleId: aracId },
-          }),
-        ]);
+        // Parça no yoksa sadece seçilen satırdan atomik düş
+        try {
+          await prisma.$transaction(async (tx) => {
+            await stokSatirindanBirDus(tx, {
+              id: stok.id,
+              businessId: session.businessId,
+            });
+            await tx.part.create({
+              data: { ...ortakData, stockItemId: stok.id, vehicleId: aracId },
+            });
+          });
+        } catch (e) {
+          if (e instanceof StokYokError) {
+            return { hata: e.message };
+          }
+          throw e;
+        }
       }
     } else {
       await prisma.part.create({
@@ -323,7 +337,6 @@ export async function parcaEkle(
   if (!ad) return { hata: "Parça adını yazın." };
 
   // Parça no ile eşleşen stok var mı?
-  let kullanilacakStokId: string | undefined;
   if (stoktanDus && numara) {
     const eslesen = await prisma.stockItem.findFirst({
       where: {
@@ -334,11 +347,37 @@ export async function parcaEkle(
       orderBy: { quantity: "desc" },
     });
     if (eslesen) {
-      await prisma.stockItem.update({
-        where: { id: eslesen.id },
-        data: { quantity: { decrement: 1 } },
-      });
-      kullanilacakStokId = eslesen.id;
+      try {
+        await prisma.$transaction(async (tx) => {
+          await stokSatirindanBirDus(tx, {
+            id: eslesen.id,
+            businessId: session.businessId,
+          });
+          await tx.part.create({
+            data: {
+              name: ad,
+              number: numara,
+              brand: marka ?? undefined,
+              partType: parcaTuru ?? undefined,
+              supplierId: gecerliSupplierId ?? undefined,
+              photoUrl: photoUrl ?? undefined,
+              stockItemId: eslesen.id,
+              vehicleId: aracId,
+            },
+          });
+        });
+      } catch (e) {
+        if (e instanceof StokYokError) {
+          return { hata: e.message };
+        }
+        throw e;
+      }
+
+      revalidatePath(`/panel/araclar/${aracId}`);
+      revalidatePath("/panel/stok");
+      revalidatePath("/panel/uyarilar");
+      revalidatePath("/panel");
+      return undefined;
     }
   }
 
@@ -350,7 +389,6 @@ export async function parcaEkle(
       partType: parcaTuru ?? undefined,
       supplierId: gecerliSupplierId ?? undefined,
       photoUrl: photoUrl ?? undefined,
-      stockItemId: kullanilacakStokId ?? undefined,
       vehicleId: aracId,
     },
   });
@@ -403,6 +441,31 @@ export async function aracSil(aracId: string) {
   }
 
   redirect("/panel");
+}
+
+class StokYokError extends Error {
+  constructor(message = "Bu parça stokta kalmamış.") {
+    super(message);
+    this.name = "StokYokError";
+  }
+}
+
+/** quantity > 0 koşuluyla atomik düşüm; yarışta ikinci istek count=0 alır. */
+async function stokSatirindanBirDus(
+  tx: Prisma.TransactionClient,
+  args: { id: string; businessId: string }
+) {
+  const dusum = await tx.stockItem.updateMany({
+    where: {
+      id: args.id,
+      businessId: args.businessId,
+      quantity: { gt: 0 },
+    },
+    data: { quantity: { decrement: 1 } },
+  });
+  if (dusum.count !== 1) {
+    throw new StokYokError();
+  }
 }
 
 function paraDegerineCevir(deger: string | undefined) {
