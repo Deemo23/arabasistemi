@@ -15,27 +15,55 @@ type StokItem = {
   brand: string | null;
   partNo: string | null;
   supplier: string | null;
+  supplierId: string | null;
   buyPrice: number;
   sellPrice: number;
   quantity: number;
   updatedAt: string;
 };
 
-export default function StokArama({ stoklar }: { stoklar: StokItem[] }) {
+type Grup = {
+  name: string;
+  toplamAdet: number;
+  dusukStok: boolean;
+  satirlar: StokItem[];
+};
+
+function grupla(stoklar: StokItem[]): Grup[] {
+  const map = new Map<string, StokItem[]>();
+  for (const s of stoklar) {
+    const liste = map.get(s.name) ?? [];
+    liste.push(s);
+    map.set(s.name, liste);
+  }
+  return Array.from(map.entries())
+    .map(([name, satirlar]) => {
+      const toplamAdet = satirlar.reduce((t, s) => t + s.quantity, 0);
+      return {
+        name,
+        toplamAdet,
+        dusukStok: toplamAdet <= 2,
+        satirlar: satirlar.sort((a, b) => (a.supplier ?? "").localeCompare(b.supplier ?? "")),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export default function StokArama({
+  stoklar,
+  tedarikciler,
+}: {
+  stoklar: StokItem[];
+  tedarikciler: { id: string; name: string }[];
+}) {
   const [aramaMetin, setAramaMetin] = useState("");
   const [filtreMarka, setFiltreMarka] = useState("");
   const [filtreTedarikci, setFiltreTedarikci] = useState("");
+  const [acikGruplar, setAcikGruplar] = useState<Set<string>>(new Set());
 
-  // Benzersiz marka ve tedarikçi listeleri
   const markalar = useMemo(() => {
     const set = new Set<string>();
     stoklar.forEach((s) => { if (s.brand) set.add(s.brand); });
-    return Array.from(set).sort();
-  }, [stoklar]);
-
-  const tedarikciler = useMemo(() => {
-    const set = new Set<string>();
-    stoklar.forEach((s) => { if (s.supplier) set.add(s.supplier); });
     return Array.from(set).sort();
   }, [stoklar]);
 
@@ -46,10 +74,14 @@ export default function StokArama({ stoklar }: { stoklar: StokItem[] }) {
         s.name.toLowerCase().includes(q) ||
         (s.partNo ?? "").toLowerCase().includes(q);
       const markaEsles = !filtreMarka || s.brand === filtreMarka;
-      const tedarikciEsles = !filtreTedarikci || s.supplier === filtreTedarikci;
+      const tedarikciEsles = !filtreTedarikci || s.supplierId === filtreTedarikci;
       return adEsles && markaEsles && tedarikciEsles;
     });
   }, [stoklar, aramaMetin, filtreMarka, filtreTedarikci]);
+
+  const gruplar = useMemo(() => grupla(filtrelenmis), [filtrelenmis]);
+
+  const filtreVar = aramaMetin || filtreMarka || filtreTedarikci;
 
   const temizle = () => {
     setAramaMetin("");
@@ -57,7 +89,18 @@ export default function StokArama({ stoklar }: { stoklar: StokItem[] }) {
     setFiltreTedarikci("");
   };
 
-  const filtreVar = aramaMetin || filtreMarka || filtreTedarikci;
+  function toggleGrup(name: string) {
+    setAcikGruplar((prev) => {
+      const yeni = new Set(prev);
+      if (yeni.has(name)) yeni.delete(name);
+      else yeni.add(name);
+      return yeni;
+    });
+  }
+
+  // Filtreleme varsa tüm grupları aç
+  const grupAcikMi = (name: string) =>
+    filtreVar ? true : acikGruplar.has(name);
 
   return (
     <div className="flex flex-col gap-3">
@@ -67,7 +110,7 @@ export default function StokArama({ stoklar }: { stoklar: StokItem[] }) {
           type="search"
           value={aramaMetin}
           onChange={(e) => setAramaMetin(e.target.value)}
-          placeholder="Ürün adına göre ara..."
+          placeholder="Ürün adı veya parça no ile ara..."
           className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-2.5 text-sm outline-none focus:border-zinc-400 focus:bg-white"
         />
         <div className="flex flex-wrap gap-2">
@@ -88,7 +131,7 @@ export default function StokArama({ stoklar }: { stoklar: StokItem[] }) {
           >
             <option value="">Tüm tedarikçiler</option>
             {tedarikciler.map((t) => (
-              <option key={t} value={t}>{t}</option>
+              <option key={t.id} value={t.id}>{t.name}</option>
             ))}
           </select>
           {filtreVar && (
@@ -100,55 +143,100 @@ export default function StokArama({ stoklar }: { stoklar: StokItem[] }) {
             </button>
           )}
         </div>
-        {filtreVar && (
-          <p className="text-xs text-zinc-400">
-            {filtrelenmis.length} / {stoklar.length} kalem gösteriliyor
-          </p>
-        )}
+        <p className="text-xs text-zinc-400">
+          {gruplar.length} ürün grubu · {filtrelenmis.length} stok satırı
+        </p>
       </div>
 
-      {/* Liste */}
-      <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
-        {filtrelenmis.length === 0 ? (
-          <p className="p-6 text-center text-sm text-zinc-500">
+      {/* Gruplandırılmış liste */}
+      <div className="flex flex-col gap-2">
+        {gruplar.length === 0 ? (
+          <div className="rounded-2xl bg-white p-6 text-center text-sm text-zinc-400 shadow-sm">
             {filtreVar ? "Filtreye uyan stok bulunamadı." : "Henüz stok yok."}
-          </p>
+          </div>
         ) : (
-          <div className="divide-y divide-zinc-100">
-            {/* Başlık satırı */}
-            <div className="hidden grid-cols-[1.6fr_0.8fr_0.8fr_0.8fr_0.6fr_1fr] gap-2 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-zinc-400 sm:grid">
-              <span>Ürün</span>
-              <span>Marka</span>
-              <span>Alım</span>
-              <span>Satış</span>
-              <span>Adet</span>
-              <span>Güncelleme</span>
-            </div>
-            {filtrelenmis.map((stok) => (
-              <Link
-                key={stok.id}
-                href={`/panel/stok/${stok.id}`}
-                className="grid gap-2 px-4 py-3 text-xs transition-colors hover:bg-zinc-50 sm:grid-cols-[1.6fr_0.8fr_0.8fr_0.8fr_0.6fr_1fr]"
+          gruplar.map((grup) => (
+            <div key={grup.name} className="overflow-hidden rounded-2xl bg-white shadow-sm">
+              {/* Grup başlığı */}
+              <button
+                onClick={() => toggleGrup(grup.name)}
+                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-zinc-50"
               >
-                <div>
-                  <p className="text-sm font-bold text-zinc-900">{stok.name}</p>
-                  {stok.partNo && (
-                    <p className="text-[11px] text-zinc-400">#{stok.partNo}</p>
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="truncate text-sm font-black text-zinc-900">
+                    {grup.name}
+                  </span>
+                  {grup.satirlar.length > 1 && (
+                    <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-500">
+                      {grup.satirlar.length} varyant
+                    </span>
                   )}
-                  {stok.supplier && (
-                    <p className="text-[11px] text-zinc-400">{stok.supplier}</p>
+                  {grup.dusukStok && (
+                    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      Düşük stok
+                    </span>
                   )}
                 </div>
-                <p className="text-zinc-500">{stok.brand || <span className="text-zinc-300">—</span>}</p>
-                <p className="text-zinc-600">{para.format(stok.buyPrice)}</p>
-                <p className="text-zinc-600">{para.format(stok.sellPrice)}</p>
-                <p className={stok.quantity <= 2 ? "font-bold text-red-700" : "text-zinc-600"}>
-                  {stok.quantity}
-                </p>
-                <p className="text-[11px] text-zinc-400">{stok.updatedAt}</p>
-              </Link>
-            ))}
-          </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="text-xs text-zinc-500">
+                    Toplam: <span className="font-bold text-zinc-800">{grup.toplamAdet} adet</span>
+                  </span>
+                  <span className="text-zinc-400 text-xs">
+                    {grupAcikMi(grup.name) ? "▲" : "▼"}
+                  </span>
+                </div>
+              </button>
+
+              {/* Alt dallar */}
+              {grupAcikMi(grup.name) && (
+                <div className="divide-y divide-zinc-100 border-t border-zinc-100">
+                  {grup.satirlar.map((stok, i) => (
+                    <Link
+                      key={stok.id}
+                      href={`/panel/stok/${stok.id}`}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-xs hover:bg-zinc-50"
+                    >
+                      {/* Sol: tedarikçi + parça no + marka */}
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-semibold text-zinc-700">
+                            {stok.supplier ?? (
+                              <span className="text-zinc-400">Tedarikçisiz</span>
+                            )}
+                          </span>
+                          {stok.brand && (
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600">
+                              {stok.brand}
+                            </span>
+                          )}
+                          {stok.partNo && (
+                            <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
+                              #{stok.partNo}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-zinc-400">
+                          Alış: {para.format(stok.buyPrice)} · Satış: {para.format(stok.sellPrice)}
+                        </p>
+                      </div>
+
+                      {/* Sağ: adet + güncelleme */}
+                      <div className="flex flex-col items-end gap-0.5">
+                        <span
+                          className={`text-sm font-bold ${
+                            stok.quantity <= 2 ? "text-red-700" : "text-zinc-800"
+                          }`}
+                        >
+                          {stok.quantity} adet
+                        </span>
+                        <span className="text-[11px] text-zinc-400">{stok.updatedAt}</span>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))
         )}
       </div>
     </div>

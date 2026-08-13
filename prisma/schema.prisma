@@ -157,8 +157,12 @@ model StockItem {
   parts       Part[]
   purchases   StockPurchase[]
 
+  // Aynı işyerinde: aynı ad + parça no + tedarikçi kombinasyonu tek bir stok satırı oluşturur
+  @@unique([businessId, name, partNo, supplierId])
   @@index([businessId])
   @@index([supplierId])
+  @@index([name])
+  @@index([partNo])
 }
 
 model StockPurchase {

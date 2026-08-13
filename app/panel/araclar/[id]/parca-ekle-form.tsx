@@ -9,7 +9,16 @@ import {
 } from "react";
 import { parcaEkle } from "@/app/actions/araclar";
 
-type Stok = { id: string; name: string; brand: string | null; sellPrice: number; quantity: number };
+type Stok = {
+  id: string;
+  name: string;
+  brand: string | null;
+  partNo: string | null;
+  supplierId: string | null;
+  sellPrice: number;
+  quantity: number;
+};
+
 type Tedarikci = { id: string; name: string };
 
 const PARCA_TURLERI = [
@@ -17,6 +26,8 @@ const PARCA_TURLERI = [
   "Egzoz", "Soğutma", "Yağlama", "Karoser", "Klima",
   "Aydınlatma", "Lastik / Jant", "Filtre", "Diğer",
 ];
+
+const INP = "rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white focus:border-zinc-400 w-full";
 
 export default function ParcaEkleForm({
   aracId,
@@ -31,27 +42,74 @@ export default function ParcaEkleForm({
   const [state, formAction, beklemede] = useActionState(action, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // Parça adı autocomplete
-  const [parcaAdi, setParcaAdi] = useState("");
-  const [acikOneri, setAcikOneri] = useState(false);
+  // ── Seçili stok satırı ──────────────────────────────────────────────
   const [seciliStok, setSeciliStok] = useState<Stok | null>(null);
-  const parcaInputRef = useRef<HTMLInputElement>(null);
 
-  // Fotoğraf
+  // ── Parça adı autocomplete ──────────────────────────────────────────
+  const [parcaAdi, setParcaAdi] = useState("");
+  const [adOneriAcik, setAdOneriAcik] = useState(false);
+  const parcaAdInputRef = useRef<HTMLInputElement>(null);
+
+  // ── Parça no autocomplete ───────────────────────────────────────────
+  const [parcaNo, setParcaNo] = useState("");
+  const [noOneriAcik, setNoOneriAcik] = useState(false);
+  const parcaNoInputRef = useRef<HTMLInputElement>(null);
+
+  // ── Diğer alanlar (kontrollü) ───────────────────────────────────────
+  const [marka, setMarka] = useState("");
+  const [supplierId, setSupplierId] = useState("");
+  const [parcaTuru, setParcaTuru] = useState("");
+
+  // ── Fotoğraf ────────────────────────────────────────────────────────
   const [fotoUrl, setFotoUrl] = useState("");
   const [fotoYukleniyor, setFotoYukleniyor] = useState(false);
   const fotoInputRef = useRef<HTMLInputElement>(null);
 
+  // ── Stok seçilince alanları doldur ─────────────────────────────────
+  function stokSec(stok: Stok) {
+    setSeciliStok(stok);
+    setParcaAdi("");
+    setParcaNo(stok.partNo ?? "");
+    setMarka(stok.brand ?? "");
+    setSupplierId(stok.supplierId ?? "");
+    setAdOneriAcik(false);
+    setNoOneriAcik(false);
+  }
+
+  // ── Parça no seçilince alanları doldur ─────────────────────────────
+  function noSecimYap(stok: Stok) {
+    setSeciliStok(stok);
+    setParcaNo(stok.partNo ?? "");
+    setParcaAdi("");
+    setMarka(stok.brand ?? "");
+    setSupplierId(stok.supplierId ?? "");
+    setNoOneriAcik(false);
+    setAdOneriAcik(false);
+  }
+
+  // ── Temizle ─────────────────────────────────────────────────────────
+  function temizle() {
+    setSeciliStok(null);
+    setParcaAdi("");
+    setParcaNo("");
+    setMarka("");
+    setSupplierId("");
+    setParcaTuru("");
+    setFotoUrl("");
+    if (fotoInputRef.current) fotoInputRef.current.value = "";
+    setTimeout(() => parcaAdInputRef.current?.focus(), 50);
+  }
+
+  // ── Form submit sonrası sıfırla ─────────────────────────────────────
   useEffect(() => {
     if (!state?.hata && state !== undefined) {
       formRef.current?.reset();
-      setParcaAdi("");
-      setSeciliStok(null);
-      setFotoUrl("");
+      temizle();
     }
   }, [state]);
 
-  const oneriListesi = useMemo(() => {
+  // ── Parça adı öneri listesi ─────────────────────────────────────────
+  const adOneriListesi = useMemo(() => {
     const q = parcaAdi.toLowerCase().trim();
     if (!q || seciliStok) return [];
     return stoklar
@@ -63,6 +121,20 @@ export default function ParcaEkleForm({
       .slice(0, 8);
   }, [parcaAdi, stoklar, seciliStok]);
 
+  // ── Parça no öneri listesi ──────────────────────────────────────────
+  const noOneriListesi = useMemo(() => {
+    const q = parcaNo.toLowerCase().trim();
+    if (!q || seciliStok) return [];
+    return stoklar
+      .filter(
+        (s) =>
+          s.partNo &&
+          s.partNo.toLowerCase().includes(q)
+      )
+      .slice(0, 8);
+  }, [parcaNo, stoklar, seciliStok]);
+
+  // ── Fotoğraf yükleme ────────────────────────────────────────────────
   async function fotoSec(file: File) {
     setFotoYukleniyor(true);
     try {
@@ -80,12 +152,13 @@ export default function ParcaEkleForm({
 
   return (
     <form ref={formRef} action={formAction} className="flex flex-col gap-3">
-      {/* Parça adı + autocomplete */}
+
+      {/* ── Parça adı + autocomplete ──────────────────────────────── */}
       <div className="flex flex-col gap-1">
         <label className="text-xs font-semibold text-zinc-600">Parça adı</label>
         <div className="relative">
           <input
-            ref={parcaInputRef}
+            ref={parcaAdInputRef}
             name="name"
             type="text"
             autoComplete="off"
@@ -93,45 +166,42 @@ export default function ParcaEkleForm({
             onChange={(e) => {
               setSeciliStok(null);
               setParcaAdi(e.target.value);
-              setAcikOneri(true);
+              setParcaNo("");
+              setMarka("");
+              setSupplierId("");
+              setAdOneriAcik(true);
             }}
-            onFocus={() => setAcikOneri(true)}
-            onBlur={() => setTimeout(() => setAcikOneri(false), 150)}
+            onFocus={() => !seciliStok && setAdOneriAcik(true)}
+            onBlur={() => setTimeout(() => setAdOneriAcik(false), 150)}
             placeholder="Parça adı yazın veya stoktan seçin..."
-            className="w-full rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white"
+            className={INP}
           />
           {seciliStok && (
             <button
               type="button"
-              onClick={() => {
-                setSeciliStok(null);
-                setParcaAdi("");
-                setTimeout(() => parcaInputRef.current?.focus(), 50);
-              }}
+              onClick={temizle}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
               tabIndex={-1}
             >
               ✕
             </button>
           )}
-          {acikOneri && oneriListesi.length > 0 && (
+          {adOneriAcik && adOneriListesi.length > 0 && (
             <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl">
-              {oneriListesi.map((stok) => (
+              {adOneriListesi.map((stok) => (
                 <button
                   key={stok.id}
                   type="button"
-                  onMouseDown={() => {
-                    setSeciliStok(stok);
-                    setParcaAdi("");
-                    setAcikOneri(false);
-                  }}
+                  onMouseDown={() => stokSec(stok)}
                   className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-zinc-50"
                 >
-                  <div>
+                  <div className="flex flex-col">
                     <span className="font-medium text-zinc-800">{stok.name}</span>
-                    {stok.brand && (
-                      <span className="ml-2 text-xs text-zinc-400">{stok.brand}</span>
-                    )}
+                    <span className="text-[11px] text-zinc-400">
+                      {[stok.brand, stok.partNo ? `#${stok.partNo}` : null]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
                   </div>
                   <span className="shrink-0 text-xs text-zinc-500">
                     {Number(stok.sellPrice).toLocaleString("tr-TR")} TL · {stok.quantity} adet
@@ -145,11 +215,13 @@ export default function ParcaEkleForm({
           )}
         </div>
 
+        {/* Stok seçildi bilgi bandı */}
         {seciliStok && (
           <div className="flex items-center justify-between rounded-lg border border-amber-100 bg-amber-50/70 px-3 py-2">
             <span className="text-xs font-semibold text-amber-900">
               {seciliStok.name}
               {seciliStok.brand && ` · ${seciliStok.brand}`}
+              {seciliStok.partNo && ` · #${seciliStok.partNo}`}
               {" · "}{Number(seciliStok.sellPrice).toLocaleString("tr-TR")} TL · {seciliStok.quantity} adet
             </span>
             <label className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
@@ -166,20 +238,60 @@ export default function ParcaEkleForm({
         <input type="hidden" name="stockItemId" value={seciliStok?.id ?? ""} />
       </div>
 
-      {/* İkili grid: Parça no + Marka */}
+      {/* ── Parça no + Marka ─────────────────────────────────────────── */}
       <div className="grid gap-2 sm:grid-cols-2">
+        {/* Parça no — kendi autocomplete'i var */}
         <div className="flex flex-col gap-1">
           <label htmlFor="number" className="text-xs font-semibold text-zinc-600">
             Parça no <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
           </label>
-          <input
-            id="number"
-            name="number"
-            type="text"
-            placeholder="OEM / parça numarası"
-            className="rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white"
-          />
+          <div className="relative">
+            <input
+              ref={parcaNoInputRef}
+              id="number"
+              name="number"
+              type="text"
+              autoComplete="off"
+              value={parcaNo}
+              onChange={(e) => {
+                if (seciliStok) setSeciliStok(null);
+                setParcaNo(e.target.value);
+                setNoOneriAcik(true);
+              }}
+              onFocus={() => !seciliStok && setNoOneriAcik(true)}
+              onBlur={() => setTimeout(() => setNoOneriAcik(false), 150)}
+              placeholder="OEM / parça numarası"
+              className={INP}
+            />
+            {noOneriAcik && noOneriListesi.length > 0 && (
+              <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl">
+                {noOneriListesi.map((stok) => (
+                  <button
+                    key={stok.id}
+                    type="button"
+                    onMouseDown={() => noSecimYap(stok)}
+                    className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-zinc-50"
+                  >
+                    <div className="flex flex-col">
+                      <span className="font-medium text-zinc-800">{stok.name}</span>
+                      <span className="text-[11px] text-zinc-400">
+                        {[stok.brand, `#${stok.partNo}`].filter(Boolean).join(" · ")}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-xs text-zinc-500">
+                      {stok.quantity} adet
+                    </span>
+                  </button>
+                ))}
+                <div className="border-t border-zinc-100 px-3 py-1.5 text-[11px] text-zinc-400">
+                  No ile eşleşen stoktan seçin
+                </div>
+              </div>
+            )}
+          </div>
         </div>
+
+        {/* Marka — kontrollü input */}
         <div className="flex flex-col gap-1">
           <label htmlFor="brand" className="text-xs font-semibold text-zinc-600">
             Marka <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
@@ -188,14 +300,15 @@ export default function ParcaEkleForm({
             id="brand"
             name="brand"
             type="text"
+            value={marka}
+            onChange={(e) => setMarka(e.target.value)}
             placeholder="Bosch, NGK, vb."
-            defaultValue={seciliStok?.brand ?? ""}
-            className="rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white"
+            className={INP}
           />
         </div>
       </div>
 
-      {/* İkili grid: Parça türü + Tedarikçi */}
+      {/* ── Parça türü + Tedarikçi ───────────────────────────────────── */}
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
           <label htmlFor="partType" className="text-xs font-semibold text-zinc-600">
@@ -204,7 +317,9 @@ export default function ParcaEkleForm({
           <select
             id="partType"
             name="partType"
-            className="rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white"
+            value={parcaTuru}
+            onChange={(e) => setParcaTuru(e.target.value)}
+            className={INP}
           >
             <option value="">— Seçilmedi —</option>
             {PARCA_TURLERI.map((t) => (
@@ -212,6 +327,8 @@ export default function ParcaEkleForm({
             ))}
           </select>
         </div>
+
+        {/* Tedarikçi — kontrollü select */}
         <div className="flex flex-col gap-1">
           <label htmlFor="supplierId" className="text-xs font-semibold text-zinc-600">
             Tedarikçi <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
@@ -219,7 +336,9 @@ export default function ParcaEkleForm({
           <select
             id="supplierId"
             name="supplierId"
-            className="rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white"
+            value={supplierId}
+            onChange={(e) => setSupplierId(e.target.value)}
+            className={INP}
           >
             <option value="">— Seçilmedi —</option>
             {tedarikciler.map((t) => (
@@ -229,7 +348,7 @@ export default function ParcaEkleForm({
         </div>
       </div>
 
-      {/* Fotoğraf */}
+      {/* ── Fotoğraf ─────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-1">
         <label className="text-xs font-semibold text-zinc-600">
           Fotoğraf <span className="font-normal text-zinc-400">(isteğe bağlı)</span>

@@ -12,15 +12,26 @@ const para = new Intl.NumberFormat("tr-TR", {
 
 export default async function StokPage() {
   const session = await verifyAdmin();
-  const stoklar = await prisma.stockItem.findMany({
-    where: { businessId: session.businessId },
-    orderBy: { name: "asc" },
-  });
+
+  const [stoklar, tedarikciler] = await Promise.all([
+    prisma.stockItem.findMany({
+      where: { businessId: session.businessId },
+      orderBy: { name: "asc" },
+    }),
+    prisma.supplier.findMany({
+      where: { businessId: session.businessId },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+  ]);
 
   const stokDegeri = stoklar.reduce(
     (toplam, stok) => toplam + Number(stok.buyPrice) * stok.quantity,
     0
   );
+
+  const toplamAdet = stoklar.reduce((t, s) => t + s.quantity, 0);
+  const benzersizUrun = new Set(stoklar.map((s) => s.name)).size;
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
@@ -29,7 +40,7 @@ export default async function StokPage() {
           <p className="text-xs font-bold text-[var(--theme-muted)]">Stok</p>
           <h1 className="text-xl font-black text-zinc-900">Stok Listesi</h1>
           <p className="mt-1 text-xs text-zinc-500">
-            Toplam değer: {para.format(stokDegeri)} · {stoklar.length} kalem
+            {benzersizUrun} ürün · {stoklar.length} varyant · {toplamAdet} adet · Değer: {para.format(stokDegeri)}
           </p>
         </div>
         <div className="flex gap-2">
@@ -55,11 +66,13 @@ export default async function StokPage() {
           brand: s.brand,
           partNo: s.partNo,
           supplier: s.supplier,
+          supplierId: s.supplierId,
           buyPrice: Number(s.buyPrice),
           sellPrice: Number(s.sellPrice),
           quantity: s.quantity,
           updatedAt: tarihSaatYaz(s.updatedAt),
         }))}
+        tedarikciler={tedarikciler}
       />
     </div>
   );

@@ -161,6 +161,8 @@ export default async function AracDetayPage({
                 id: stok.id,
                 name: stok.name,
                 brand: stok.brand,
+                partNo: stok.partNo,
+                supplierId: stok.supplierId,
                 sellPrice: Number(stok.sellPrice),
                 quantity: stok.quantity,
               }))}
