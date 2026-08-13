@@ -78,6 +78,7 @@ export async function girisYap(
     name: kullanici.name,
     role: kullanici.role,
     businessId: kullanici.businessId,
+    tokenVersion: kullanici.tokenVersion,
   });
 
   redirect("/panel");
@@ -127,9 +128,27 @@ export async function sifreDegistir(
   );
   if (!eskiSifreDogru) return { hata: "Eski şifre hatalı." };
 
-  await prisma.user.update({
+  const guncellenen = await prisma.user.update({
     where: { id: session.userId },
-    data: { password: await bcrypt.hash(dogrulanmis.data.yeniSifre, 10) },
+    data: {
+      password: await bcrypt.hash(dogrulanmis.data.yeniSifre, 10),
+      tokenVersion: { increment: 1 },
+    },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      businessId: true,
+      tokenVersion: true,
+    },
+  });
+
+  await createSession({
+    userId: guncellenen.id,
+    name: guncellenen.name,
+    role: guncellenen.role,
+    businessId: guncellenen.businessId,
+    tokenVersion: guncellenen.tokenVersion,
   });
 
   return { basarili: true };

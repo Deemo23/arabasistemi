@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
-import { getSession } from "@/lib/session";
+import { getOptionalSession } from "@/lib/dal";
 import {
   PARCA_YUKLEME_UST_LIMITI,
   parcaDosyaYolu,
@@ -11,7 +11,7 @@ import {
 } from "@/lib/parca-yukleme";
 
 export async function POST(req: NextRequest) {
-  const session = await getSession();
+  const session = await getOptionalSession();
   if (!session) {
     return NextResponse.json({ hata: "Yetkisiz." }, { status: 401 });
   }

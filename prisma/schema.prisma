@@ -77,13 +77,14 @@ model Supplier {
 }
 
 model User {
-  id         String   @id @default(cuid())
-  name       String
-  email      String   @unique
-  password   String
-  role       UserRole
-  businessId String
-  createdAt  DateTime @default(now())
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  password     String
+  role         UserRole
+  businessId   String
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
 
   business Business  @relation(fields: [businessId], references: [id])
   vehicles Vehicle[] @relation("VehicleCreatedBy")

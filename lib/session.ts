@@ -18,6 +18,7 @@ export type SessionPayload = {
   name: string;
   role: "ADMIN" | "MECHANIC";
   businessId: string;
+  tokenVersion: number;
 };
 
 async function encrypt(payload: SessionPayload, expiresAt: Date) {
@@ -40,7 +41,23 @@ async function decrypt(token: string | undefined): Promise<SessionPayload | null
     const { payload } = await jwtVerify(token, getSecretKey(), {
       algorithms: ["HS256"],
     });
-    return payload as unknown as SessionPayload;
+    const userId = payload.userId;
+    const name = payload.name;
+    const role = payload.role;
+    const businessId = payload.businessId;
+    const tokenVersion = payload.tokenVersion;
+
+    if (
+      typeof userId !== "string" ||
+      typeof name !== "string" ||
+      (role !== "ADMIN" && role !== "MECHANIC") ||
+      typeof businessId !== "string" ||
+      typeof tokenVersion !== "number"
+    ) {
+      return null;
+    }
+
+    return { userId, name, role, businessId, tokenVersion };
   } catch {
     return null;
   }

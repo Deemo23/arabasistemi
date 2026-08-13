@@ -202,7 +202,7 @@ export const verifySession = cache(async () => {
 * **Konum:** `lib/validations.ts` `UstaOlusturSemasi` (min 4); `app/actions/ustalar.ts` (min 4; güncellemede `password` optional, alt sınır yok); `sifreDegistir` min 6
 * **Problem:** 4 karakterlik usta şifresi brute-force’u pratik kılar. Güncellemede kısa şifre kabul edilir.
 * **Etki:** Usta hesaplarının ele geçirilmesi (parça, müşteri, stok düşümü).
-* **Düzeltme:** Tek politika: en az 10 karakter, yaygın şifre listesi yok, güncellemede de aynı kural.
+* **Düzeltme:** Tek politika: en az 8 karakter, yaygın şifre listesi yok, güncellemede de aynı kural.
 
 ```ts
 const SifreSemasi = z

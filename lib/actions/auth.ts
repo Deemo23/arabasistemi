@@ -68,6 +68,7 @@ export async function girisYap(
     name: kullanici.name,
     role: kullanici.role,
     businessId: kullanici.businessId,
+    tokenVersion: kullanici.tokenVersion,
   });
 
   redirect("/panel");

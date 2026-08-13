@@ -1,6 +1,6 @@
 import { readFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
+import { getOptionalSession } from "@/lib/dal";
 import {
   parcaDosyaYolu,
   parcaIcerikTuru,
@@ -10,7 +10,7 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ dosyaAdi: string }> }
 ) {
-  const session = await getSession();
+  const session = await getOptionalSession();
   if (!session) {
     return NextResponse.json({ hata: "Yetkisiz." }, { status: 401 });
   }

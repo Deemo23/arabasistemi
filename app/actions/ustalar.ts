@@ -145,7 +145,10 @@ export async function ustaGuncelle(
       name,
       email,
       ...(yeniSifre
-        ? { password: await bcrypt.hash(yeniSifre, 10) }
+        ? {
+            password: await bcrypt.hash(yeniSifre, 10),
+            tokenVersion: { increment: 1 },
+          }
         : {}),
     },
   });
