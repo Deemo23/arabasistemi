@@ -207,7 +207,7 @@ export const verifySession = cache(async () => {
 ```ts
 const SifreSemasi = z
   .string()
-  .min(10, "Şifre en az 10 karakter olmalı.")
+  .min(10, "Şifre en az 8 karakter olmalı.")
   .regex(/[A-Za-z]/, "Harf içermeli.")
   .regex(/[0-9]/, "Rakam içermeli.");
 ```
