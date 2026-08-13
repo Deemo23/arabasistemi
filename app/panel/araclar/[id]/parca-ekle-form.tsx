@@ -8,6 +8,7 @@ import {
   useEffect,
 } from "react";
 import { parcaEkle } from "@/app/actions/araclar";
+import { guvenliParcaFotoUrl } from "@/lib/parca-yukleme";
 
 type Stok = {
   id: string;
@@ -142,13 +143,15 @@ export default function ParcaEkleForm({
       fd.append("file", file);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
       const data = await res.json();
-      if (data.url) setFotoUrl(data.url);
+      setFotoUrl(guvenliParcaFotoUrl(data.url) ?? "");
     } catch {
       setFotoUrl("");
     } finally {
       setFotoYukleniyor(false);
     }
   }
+
+  const onizlemeUrl = guvenliParcaFotoUrl(fotoUrl);
 
   return (
     <form ref={formRef} action={formAction} className="flex flex-col gap-3">
@@ -353,11 +356,11 @@ export default function ParcaEkleForm({
         <label className="text-xs font-semibold text-zinc-600">
           Fotoğraf <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
         </label>
-        <input type="hidden" name="photoUrl" value={fotoUrl} />
-        {fotoUrl ? (
+        <input type="hidden" name="photoUrl" value={onizlemeUrl ?? ""} />
+        {onizlemeUrl ? (
           <div className="flex items-center gap-3">
             <img
-              src={fotoUrl}
+              src={onizlemeUrl}
               alt="Parça fotoğrafı"
               className="h-16 w-16 rounded-lg border border-zinc-200 object-cover"
             />

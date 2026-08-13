@@ -1,7 +1,14 @@
+import { mkdir, writeFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import { join } from "path";
+import { randomUUID } from "crypto";
 import { getSession } from "@/lib/session";
+import {
+  PARCA_YUKLEME_UST_LIMITI,
+  parcaDosyaYolu,
+  parcaFotoUrl,
+  parcaYuklemeKlasoru,
+  resimTurunuIceriktenBul,
+} from "@/lib/parca-yukleme";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -10,30 +17,36 @@ export async function POST(req: NextRequest) {
   }
 
   const formData = await req.formData();
-  const dosya = formData.get("file") as File | null;
+  const dosya = formData.get("file");
 
-  if (!dosya || dosya.size === 0) {
+  if (!(dosya instanceof File) || dosya.size === 0) {
     return NextResponse.json({ hata: "Dosya bulunamadı." }, { status: 400 });
   }
 
-  if (dosya.size > 5 * 1024 * 1024) {
-    return NextResponse.json({ hata: "Dosya 5 MB'dan büyük olamaz." }, { status: 400 });
+  if (dosya.size > PARCA_YUKLEME_UST_LIMITI) {
+    return NextResponse.json(
+      { hata: "Dosya 5 MB'dan büyük olamaz." },
+      { status: 400 }
+    );
   }
 
-  const izinliTurler = ["image/jpeg", "image/png", "image/webp", "image/gif"];
-  if (!izinliTurler.includes(dosya.type)) {
-    return NextResponse.json({ hata: "Sadece resim dosyası yükleyebilirsiniz." }, { status: 400 });
+  const buffer = Buffer.from(await dosya.arrayBuffer());
+  const uzanti = resimTurunuIceriktenBul(buffer);
+  if (!uzanti) {
+    return NextResponse.json(
+      { hata: "Sadece JPEG, PNG, WebP veya GIF yükleyebilirsiniz." },
+      { status: 400 }
+    );
   }
 
-  const bytes = await dosya.arrayBuffer();
-  const buffer = Buffer.from(bytes);
+  const dosyaAdi = `${randomUUID()}.${uzanti}`;
+  const hedef = parcaDosyaYolu(dosyaAdi);
+  if (!hedef) {
+    return NextResponse.json({ hata: "Geçersiz dosya." }, { status: 400 });
+  }
 
-  const uzanti = dosya.name.split(".").pop()?.toLowerCase() ?? "jpg";
-  const dosyaAdi = `${Date.now()}-${Math.random().toString(36).slice(2)}.${uzanti}`;
-  const uploadDir = join(process.cwd(), "public", "uploads", "parcalar");
+  await mkdir(parcaYuklemeKlasoru(), { recursive: true });
+  await writeFile(hedef, buffer);
 
-  await mkdir(uploadDir, { recursive: true });
-  await writeFile(join(uploadDir, dosyaAdi), buffer);
-
-  return NextResponse.json({ url: `/uploads/parcalar/${dosyaAdi}` });
+  return NextResponse.json({ url: parcaFotoUrl(dosyaAdi) });
 }
