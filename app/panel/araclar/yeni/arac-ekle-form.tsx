@@ -43,7 +43,7 @@ export default function AracEkleForm({
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <label htmlFor="plate" className="text-base font-semibold text-zinc-800">
-            Plaka
+            Plaka3
           </label>
           <input
             id="plate"
