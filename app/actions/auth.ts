@@ -2,10 +2,18 @@
 
 import * as z from "zod";
 import bcrypt from "bcryptjs";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createSession, deleteSession } from "@/lib/session";
 import { verifySession } from "@/lib/dal";
+import {
+  DUMMY_PASSWORD_HASH,
+  basarisizGirisKaydet,
+  girisDenemeleriniSifirla,
+  girisKilitliMi,
+  girisRateLimitAnahtari,
+} from "@/lib/login-rate-limit";
 
 const GirisFormSchema = z.object({
   email: z.string().trim().min(1, { error: "Kullanıcı adını yazın." }),
@@ -17,6 +25,17 @@ export type GirisFormState =
       hata?: string;
     }
   | undefined;
+
+const HATA_GIRIS = "Kullanıcı adı veya şifre hatalı.";
+
+async function istemciIp() {
+  const h = await headers();
+  const forwarded = h.get("x-forwarded-for");
+  if (forwarded) {
+    return forwarded.split(",")[0]?.trim() || "unknown";
+  }
+  return h.get("x-real-ip")?.trim() || "unknown";
+}
 
 export async function girisYap(
   _state: GirisFormState,
@@ -32,20 +51,27 @@ export async function girisYap(
   }
 
   const { email, password } = dogrulanmis.data;
+  const anahtar = girisRateLimitAnahtari(await istemciIp(), email);
+
+  if (girisKilitliMi(anahtar)) {
+    return { hata: HATA_GIRIS };
+  }
 
   const kullanici = await prisma.user.findUnique({
     where: { email },
   });
 
-  if (!kullanici) {
-    return { hata: "Kullanıcı adı veya şifre hatalı." };
+  const sifreDogruMu = await bcrypt.compare(
+    password,
+    kullanici?.password ?? DUMMY_PASSWORD_HASH
+  );
+
+  if (!kullanici || !sifreDogruMu) {
+    basarisizGirisKaydet(anahtar);
+    return { hata: HATA_GIRIS };
   }
 
-  const sifreDogruMu = await bcrypt.compare(password, kullanici.password);
-
-  if (!sifreDogruMu) {
-    return { hata: "Kullanıcı adı veya şifre hatalı." };
-  }
+  girisDenemeleriniSifirla(anahtar);
 
   await createSession({
     userId: kullanici.id,
