@@ -1,6 +1,7 @@
 import { readFile } from "fs/promises";
 import { NextRequest, NextResponse } from "next/server";
 import { getOptionalSession } from "@/lib/dal";
+import { guvenlikLogKaydet } from "@/lib/activity-log";
 import {
   parcaDosyaYolu,
   parcaIcerikTuru,
@@ -19,6 +20,14 @@ export async function GET(
   const hedef = parcaDosyaYolu(dosyaAdi);
   const icerikTuru = parcaIcerikTuru(dosyaAdi);
   if (!hedef || !icerikTuru) {
+    await guvenlikLogKaydet({
+      businessId: session.businessId,
+      userId: session.userId,
+      userName: session.name,
+      action: "UPLOAD_REDDI",
+      entityName: dosyaAdi.slice(0, 80) || "dosya",
+      detail: "Geçersiz veya şüpheli dosya adı ile okuma denemesi",
+    });
     return NextResponse.json({ hata: "Dosya bulunamadı." }, { status: 404 });
   }
 

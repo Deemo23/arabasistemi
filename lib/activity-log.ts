@@ -16,7 +16,29 @@ export type LogAction =
   | "TEDARIKCI_SILINDI"
   | "USTA_EKLENDI"
   | "USTA_GUNCELLENDI"
-  | "USTA_SILINDI";
+  | "USTA_SILINDI"
+  | "GIRIS_BASARISIZ"
+  | "GIRIS_KILITLI"
+  | "YETKI_REDDI"
+  | "UPLOAD_REDDI";
+
+export type GuvenlikAksiyon =
+  | "GIRIS_BASARISIZ"
+  | "GIRIS_KILITLI"
+  | "YETKI_REDDI"
+  | "UPLOAD_REDDI";
+
+/** Güvenlik / denetim olayları — İşlem Geçmişi’nden ayrı listelenir. */
+export const GUVENLIK_AKSIYONLARI: readonly GuvenlikAksiyon[] = [
+  "GIRIS_BASARISIZ",
+  "GIRIS_KILITLI",
+  "YETKI_REDDI",
+  "UPLOAD_REDDI",
+] as const;
+
+export function guvenlikAksiyonuMu(action: string): action is GuvenlikAksiyon {
+  return (GUVENLIK_AKSIYONLARI as readonly string[]).includes(action);
+}
 
 export async function logKaydet({
   businessId,
@@ -55,6 +77,39 @@ export async function logKaydet({
   }
 }
 
+/**
+ * Güvenlik olayı yazar. Şifre / token / ham cookie asla detail’e konmamalı.
+ * detail yalnızca IP, neden, hedef id gibi zararsız metin olmalı.
+ */
+export async function guvenlikLogKaydet({
+  businessId,
+  userId,
+  userName,
+  action,
+  entityId,
+  entityName,
+  detail,
+}: {
+  businessId: string;
+  userId?: string;
+  userName?: string;
+  action: GuvenlikAksiyon;
+  entityId?: string;
+  entityName?: string;
+  detail?: string;
+}) {
+  await logKaydet({
+    businessId,
+    userId,
+    userName,
+    action,
+    entity: "Security",
+    entityId,
+    entityName,
+    detail,
+  });
+}
+
 export const LOG_ETIKET: Record<LogAction, string> = {
   ARAC_EKLENDI: "Araç eklendi",
   ARAC_GUNCELLENDI: "Araç güncellendi",
@@ -72,4 +127,20 @@ export const LOG_ETIKET: Record<LogAction, string> = {
   USTA_EKLENDI: "Usta eklendi",
   USTA_GUNCELLENDI: "Usta güncellendi",
   USTA_SILINDI: "Usta silindi",
+  GIRIS_BASARISIZ: "Başarısız giriş denemesi",
+  GIRIS_KILITLI: "Kilitliyken giriş denemesi",
+  YETKI_REDDI: "Yetkisiz erişim denemesi",
+  UPLOAD_REDDI: "Dosya yükleme reddedildi",
+};
+
+/** Panelde gösterilecek kısa açıklama (salt okunur güvenlik listesi). */
+export const GUVENLIK_ACIKLAMA: Record<GuvenlikAksiyon, string> = {
+  GIRIS_BASARISIZ:
+    "Yanlış kullanıcı adı veya şifre ile giriş denenmiş. Şifre kayda yazılmaz.",
+  GIRIS_KILITLI:
+    "Çok fazla hatalı denemeden sonra hesap/IP kilitliyken tekrar giriş denenmiş.",
+  YETKI_REDDI:
+    "Oturum açık bir kullanıcı, yetkisi olmadığı bir araca veya kayda erişmeye çalışmış.",
+  UPLOAD_REDDI:
+    "Parça fotoğrafı yüklemesi güvenlik veya dosya kuralları nedeniyle reddedilmiş.",
 };

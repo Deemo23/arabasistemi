@@ -50,6 +50,7 @@ export default function PanelShell({
               <MenuGroup title="Finans">
                 <MenuLink href="/panel/ciro">Cari Ekstre</MenuLink>
                 <MenuLink href="/panel/gecmis">İşlem Geçmişi</MenuLink>
+                <MenuLink href="/panel/guvenlik-loglari">Güvenlik Logları</MenuLink>
               </MenuGroup>
               <MenuGroup title="Personel">
                 <MenuLink href="/panel/ustalar">Ustalar</MenuLink>
@@ -107,6 +108,7 @@ export default function PanelShell({
                 <MenuLink href="/panel/tedarikciler">Tedarikçi</MenuLink>
                 <MenuLink href="/panel/ciro">Cari Ekstre</MenuLink>
                 <MenuLink href="/panel/gecmis">Geçmiş</MenuLink>
+                <MenuLink href="/panel/guvenlik-loglari">Güvenlik</MenuLink>
                 <MenuLink href="/panel/ustalar">Ustalar</MenuLink>
                 <MenuLink href="/panel/sifre">Şifre</MenuLink>
               </>
@@ -136,6 +138,7 @@ function temaSinifiBul(pathname: string, isYonetici: boolean) {
   if (pathname.startsWith("/panel/tedarikciler")) return "theme-add";
   if (pathname.startsWith("/panel/ciro")) return "theme-home";
   if (pathname.startsWith("/panel/gecmis")) return "theme-home";
+  if (pathname.startsWith("/panel/guvenlik-loglari")) return "theme-home";
   if (pathname.startsWith("/panel/araclar")) return "theme-vehicles";
   return isYonetici ? "theme-home" : "theme-vehicles";
 }

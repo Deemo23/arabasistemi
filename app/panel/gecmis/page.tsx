@@ -25,6 +25,7 @@ export default async function GecmisPage({
 
   const where = {
     businessId: session.businessId,
+    entity: { not: "Security" },
     ...(entity ? { entity } : {}),
   };
 
@@ -56,7 +57,14 @@ export default async function GecmisPage({
         <p className="text-xs font-bold text-[var(--theme-muted)]">Sistem</p>
         <h1 className="text-xl font-black text-zinc-900">İşlem Geçmişi</h1>
         <p className="mt-1 text-xs text-zinc-500">
-          {toplam} kayıt · Her ekleme, güncelleme ve silme işlemi burada görünür.
+          {toplam} kayıt · Stok, araç ve personel işlemleri. Güvenlik olayları için{" "}
+          <a
+            href="/panel/guvenlik-loglari"
+            className="font-semibold text-zinc-700 underline hover:text-zinc-900"
+          >
+            Güvenlik Logları
+          </a>
+          .
         </p>
       </div>
 

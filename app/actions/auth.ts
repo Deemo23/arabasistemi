@@ -15,6 +15,7 @@ import {
   girisRateLimitAnahtari,
 } from "@/lib/login-rate-limit";
 import { SifreSemasi } from "@/lib/validations";
+import { guvenlikLogKaydet } from "@/lib/activity-log";
 
 const GirisFormSchema = z.object({
   email: z.string().trim().min(1, { error: "Kullanıcı adını yazın." }),
@@ -38,6 +39,29 @@ async function istemciIp() {
   return h.get("x-real-ip")?.trim() || "unknown";
 }
 
+async function basarisizGirisGuvenlikLogu(opts: {
+  email: string;
+  ip: string;
+  action: "GIRIS_BASARISIZ" | "GIRIS_KILITLI";
+  neden: string;
+}) {
+  const hedef = await prisma.user.findUnique({
+    where: { email: opts.email },
+    select: { id: true, name: true, businessId: true, email: true },
+  });
+  if (!hedef) return;
+
+  await guvenlikLogKaydet({
+    businessId: hedef.businessId,
+    userId: hedef.id,
+    userName: hedef.name,
+    action: opts.action,
+    entityId: hedef.id,
+    entityName: hedef.email,
+    detail: `IP: ${opts.ip} · ${opts.neden}`,
+  });
+}
+
 export async function girisYap(
   _state: GirisFormState,
   formData: FormData
@@ -52,9 +76,16 @@ export async function girisYap(
   }
 
   const { email, password } = dogrulanmis.data;
-  const anahtar = girisRateLimitAnahtari(await istemciIp(), email);
+  const ip = await istemciIp();
+  const anahtar = girisRateLimitAnahtari(ip, email);
 
   if (girisKilitliMi(anahtar)) {
+    await basarisizGirisGuvenlikLogu({
+      email,
+      ip,
+      action: "GIRIS_KILITLI",
+      neden: "Hesap veya IP geçici olarak kilitli",
+    });
     return { hata: HATA_GIRIS };
   }
 
@@ -69,6 +100,17 @@ export async function girisYap(
 
   if (!kullanici || !sifreDogruMu) {
     basarisizGirisKaydet(anahtar);
+    if (kullanici) {
+      await guvenlikLogKaydet({
+        businessId: kullanici.businessId,
+        userId: kullanici.id,
+        userName: kullanici.name,
+        action: "GIRIS_BASARISIZ",
+        entityId: kullanici.id,
+        entityName: kullanici.email,
+        detail: `IP: ${ip} · Yanlış şifre`,
+      });
+    }
     return { hata: HATA_GIRIS };
   }
 

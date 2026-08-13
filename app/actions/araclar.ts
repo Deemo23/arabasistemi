@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { verifySession } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { guvenliParcaFotoUrl } from "@/lib/parca-yukleme";
+import { guvenlikLogKaydet } from "@/lib/activity-log";
 import type { Prisma } from "@/app/generated/prisma/client";
 
 const AracEkleFormSchema = z.object({
@@ -95,6 +96,19 @@ async function aracVeYetkiKontrol(aracId: string) {
     arac.businessId !== session.businessId ||
     (session.role !== "ADMIN" && arac.createdById !== session.userId)
   ) {
+    await guvenlikLogKaydet({
+      businessId: session.businessId,
+      userId: session.userId,
+      userName: session.name,
+      action: "YETKI_REDDI",
+      entityId: aracId,
+      entityName: arac?.plate ?? "bilinmeyen-arac",
+      detail: !arac
+        ? "Araç bulunamadı veya erişim reddedildi"
+        : arac.businessId !== session.businessId
+          ? "Farklı işletmeye ait araca erişim denemesi"
+          : "Usta, kendisine ait olmayan araca erişim denemesi",
+    });
     throw new Error("Bu araca erişim yetkiniz yok.");
   }
 
@@ -232,6 +246,15 @@ export async function parcaEkle(
   const photoUrlHam = String(formData.get("photoUrl") ?? "").trim();
   const photoUrl = guvenliParcaFotoUrl(photoUrlHam);
   if (photoUrlHam && !photoUrl) {
+    await guvenlikLogKaydet({
+      businessId: session.businessId,
+      userId: session.userId,
+      userName: session.name,
+      action: "UPLOAD_REDDI",
+      entityId: aracId,
+      entityName: "parca-foto-url",
+      detail: "İzin verilmeyen fotoğraf adresi reddedildi",
+    });
     return { hata: "Fotoğraf adresi geçersiz." };
   }
   const numara = String(formData.get("number") ?? "").trim().slice(0, 100) || undefined;

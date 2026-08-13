@@ -13,6 +13,7 @@ import {
   girisKilitliMi,
   girisRateLimitAnahtari,
 } from "@/lib/login-rate-limit";
+import { guvenlikLogKaydet } from "@/lib/activity-log";
 
 export type GirisState = { hata?: string } | undefined;
 
@@ -25,6 +26,30 @@ async function istemciIp() {
     return forwarded.split(",")[0]?.trim() || "unknown";
   }
   return h.get("x-real-ip")?.trim() || "unknown";
+}
+
+/** Bilinen hesap için güvenlik logu; şifre yazılmaz. */
+async function basarisizGirisGuvenlikLogu(opts: {
+  email: string;
+  ip: string;
+  action: "GIRIS_BASARISIZ" | "GIRIS_KILITLI";
+  neden: string;
+}) {
+  const hedef = await prisma.user.findUnique({
+    where: { email: opts.email.toLowerCase() },
+    select: { id: true, name: true, businessId: true, email: true },
+  });
+  if (!hedef) return;
+
+  await guvenlikLogKaydet({
+    businessId: hedef.businessId,
+    userId: hedef.id,
+    userName: hedef.name,
+    action: opts.action,
+    entityId: hedef.id,
+    entityName: hedef.email,
+    detail: `IP: ${opts.ip} · ${opts.neden}`,
+  });
 }
 
 export async function girisYap(
@@ -41,9 +66,16 @@ export async function girisYap(
   }
 
   const { kullaniciAdi, sifre } = dogrulanan.data;
-  const anahtar = girisRateLimitAnahtari(await istemciIp(), kullaniciAdi);
+  const ip = await istemciIp();
+  const anahtar = girisRateLimitAnahtari(ip, kullaniciAdi);
 
   if (girisKilitliMi(anahtar)) {
+    await basarisizGirisGuvenlikLogu({
+      email: kullaniciAdi,
+      ip,
+      action: "GIRIS_KILITLI",
+      neden: "Hesap veya IP geçici olarak kilitli",
+    });
     return { hata: HATA_GIRIS };
   }
 
@@ -58,6 +90,17 @@ export async function girisYap(
 
   if (!kullanici || !sifreDogruMu) {
     basarisizGirisKaydet(anahtar);
+    if (kullanici) {
+      await guvenlikLogKaydet({
+        businessId: kullanici.businessId,
+        userId: kullanici.id,
+        userName: kullanici.name,
+        action: "GIRIS_BASARISIZ",
+        entityId: kullanici.id,
+        entityName: kullanici.email,
+        detail: `IP: ${ip} · Yanlış şifre`,
+      });
+    }
     return { hata: HATA_GIRIS };
   }
 
