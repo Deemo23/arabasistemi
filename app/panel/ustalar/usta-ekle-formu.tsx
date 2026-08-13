@@ -61,7 +61,7 @@ export function UstaEkleFormu() {
           name="sifre"
           type="text"
           required
-          placeholder="en az 4 karakter"
+          placeholder="en az 8 karakter, harf ve rakam"
           className="rounded-xl border-2 border-slate-300 px-4 py-3 text-lg outline-none focus:border-blue-500"
         />
       </div>

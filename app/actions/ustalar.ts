@@ -5,6 +5,7 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
+import { OpsiyonelSifreSemasi, SifreSemasi } from "@/lib/validations";
 
 const UstaEkleFormSchema = z.object({
   name: z.string().trim().min(2, { error: "Adı en az 2 karakter olmalı." }),
@@ -12,9 +13,7 @@ const UstaEkleFormSchema = z.object({
     .string()
     .trim()
     .min(3, { error: "Kullanıcı adı en az 3 karakter olmalı." }),
-  password: z
-    .string()
-    .min(4, { error: "Şifre en az 4 karakter olmalı." }),
+  password: SifreSemasi,
 });
 
 const UstaGuncelleFormSchema = z.object({
@@ -23,7 +22,7 @@ const UstaGuncelleFormSchema = z.object({
     .string()
     .trim()
     .min(3, { error: "Kullanıcı adı en az 3 karakter olmalı." }),
-  password: z.string().optional(),
+  password: OpsiyonelSifreSemasi,
 });
 
 export type UstaEkleFormState =
@@ -137,7 +136,7 @@ export async function ustaGuncelle(
     return { hata: "Bu kullanıcı adı başka bir hesapta kullanılıyor." };
   }
 
-  const yeniSifre = password?.trim();
+  const yeniSifre = password;
 
   await prisma.user.update({
     where: { id: ustaId },

@@ -61,7 +61,7 @@ export default function UstaGuncelleForm({
           id="password"
           name="password"
           type="text"
-          placeholder="Boş bırakırsanız değişmez"
+          placeholder="Boş = değişmez; doluysa en az 8 karakter, harf ve rakam"
           className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none"
         />
       </div>

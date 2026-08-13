@@ -52,7 +52,7 @@ export default function UstaEkleForm() {
           name="password"
           type="text"
           required
-          placeholder="Ustaya vereceğiniz şifre"
+          placeholder="En az 8 karakter, harf ve rakam"
           className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none"
         />
       </div>

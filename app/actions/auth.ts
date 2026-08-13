@@ -14,6 +14,7 @@ import {
   girisKilitliMi,
   girisRateLimitAnahtari,
 } from "@/lib/login-rate-limit";
+import { SifreSemasi } from "@/lib/validations";
 
 const GirisFormSchema = z.object({
   email: z.string().trim().min(1, { error: "Kullanıcı adını yazın." }),
@@ -91,7 +92,7 @@ export async function cikisYap() {
 
 const SifreDegistirSchema = z.object({
   eskiSifre: z.string().min(1, { error: "Eski şifreyi yazın." }),
-  yeniSifre: z.string().min(6, { error: "Yeni şifre en az 6 karakter olmalı." }),
+  yeniSifre: SifreSemasi,
 });
 
 export type SifreDegistirState =
