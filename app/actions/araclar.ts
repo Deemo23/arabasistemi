@@ -311,11 +311,13 @@ export async function parcaEkle(
 export async function parcaSil(aracId: string, parcaId: string) {
   await aracVeYetkiKontrol(aracId);
 
-  const parca = await prisma.part.findUnique({ where: { id: parcaId } });
+  const parca = await prisma.part.findFirst({
+    where: { id: parcaId, vehicleId: aracId },
+  });
   if (!parca) return;
 
   await prisma.$transaction([
-    prisma.part.delete({ where: { id: parcaId } }),
+    prisma.part.delete({ where: { id: parca.id } }),
     ...(parca.stockItemId
       ? [
           prisma.stockItem.update({
