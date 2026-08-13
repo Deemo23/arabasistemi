@@ -1,0 +1,188 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  MECHANIC
+}
+
+enum VehicleStatus {
+  OPEN
+  WAITING_PARTS
+  IN_REPAIR
+  READY
+  CLOSED
+}
+
+model Business {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  users          User[]
+  vehicles       Vehicle[]
+  stockItems     StockItem[]
+  stockPurchases StockPurchase[]
+  suppliers      Supplier[]
+  activityLogs   ActivityLog[]
+}
+
+model ActivityLog {
+  id           String   @id @default(cuid())
+  businessId   String
+  userId       String?
+  userName     String?
+  action       String
+  entity       String
+  entityId     String?
+  entityName   String?
+  detail       String?
+  createdAt    DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id])
+
+  @@index([businessId])
+  @@index([entity])
+  @@index([createdAt])
+}
+
+model Supplier {
+  id         String   @id @default(cuid())
+  name       String
+  phone      String?
+  email      String?
+  address    String?
+  note       String?
+  businessId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business       Business        @relation(fields: [businessId], references: [id])
+  stockPurchases StockPurchase[]
+  stockItems     StockItem[]
+  parts          Part[]
+
+  @@index([businessId])
+}
+
+model User {
+  id         String   @id @default(cuid())
+  name       String
+  email      String   @unique
+  password   String
+  role       UserRole
+  businessId String
+  createdAt  DateTime @default(now())
+
+  business Business  @relation(fields: [businessId], references: [id])
+  vehicles Vehicle[] @relation("VehicleCreatedBy")
+
+  @@index([businessId])
+}
+
+model Vehicle {
+  id           String        @id @default(cuid())
+  plate        String
+  brand        String
+  model        String
+  customerName String
+  mileage      Int
+  status       VehicleStatus @default(OPEN)
+  price        Decimal?
+  labor        Decimal?
+  createdById  String
+  businessId   String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  createdBy User     @relation("VehicleCreatedBy", fields: [createdById], references: [id])
+  business  Business @relation(fields: [businessId], references: [id])
+  parts     Part[]
+
+  @@index([businessId])
+  @@index([createdById])
+}
+
+model Part {
+  id          String   @id @default(cuid())
+  name        String   @db.VarChar(100)
+  number      String?  @db.VarChar(100)
+  brand       String?
+  partType    String?
+  supplierId  String?
+  buyPrice    Decimal?
+  sellPrice   Decimal?
+  photoUrl    String?
+  vehicleId   String
+  stockItemId String?
+  createdAt   DateTime @default(now())
+
+  vehicle     Vehicle    @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  stockItem   StockItem? @relation(fields: [stockItemId], references: [id], onDelete: SetNull)
+  supplierRel Supplier?  @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([vehicleId])
+  @@index([stockItemId])
+  @@index([supplierId])
+}
+
+model StockItem {
+  id         String   @id @default(cuid())
+  name       String
+  brand      String?
+  partNo     String?
+  buyPrice   Decimal
+  sellPrice  Decimal
+  quantity   Int
+  supplier   String?
+  supplierId String?
+  note       String?
+  businessId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business    Business        @relation(fields: [businessId], references: [id])
+  supplierRel Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  parts       Part[]
+  purchases   StockPurchase[]
+
+  @@index([businessId])
+  @@index([supplierId])
+}
+
+model StockPurchase {
+  id          String   @id @default(cuid())
+  stockItemId String?
+  supplierId  String?
+  name        String
+  brand       String?
+  buyPrice    Decimal
+  sellPrice   Decimal
+  quantity    Int
+  supplier    String?
+  invoiceNo   String?
+  note        String?
+  purchasedAt DateTime @default(now())
+  businessId  String
+  createdAt   DateTime @default(now())
+
+  stockItem   StockItem? @relation(fields: [stockItemId], references: [id], onDelete: SetNull)
+  business    Business   @relation(fields: [businessId], references: [id])
+  supplierRel Supplier?  @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+
+  @@index([businessId])
+  @@index([stockItemId])
+  @@index([supplierId])
+  @@index([purchasedAt])
+}
