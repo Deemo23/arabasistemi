@@ -26,7 +26,24 @@ export function gecerliParcaDosyaAdi(dosyaAdi: string) {
 }
 
 export function gecerliParcaFotoUrl(url: string) {
-  return FOTO_URL_SEMA.test(url);
+  if (url.length > 120) return false;
+  if (/[\s\\?#%\0]/.test(url)) return false;
+  if (!FOTO_URL_SEMA.test(url)) return false;
+  try {
+    if (decodeURIComponent(url) !== url) return false;
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+/** Render ve kayıt için: allowlist dışı adresi yok sayar. */
+export function guvenliParcaFotoUrl(
+  url: string | null | undefined
+): string | undefined {
+  if (!url) return undefined;
+  const temiz = url.trim();
+  return gecerliParcaFotoUrl(temiz) ? temiz : undefined;
 }
 
 export function parcaFotoUrl(dosyaAdi: string) {

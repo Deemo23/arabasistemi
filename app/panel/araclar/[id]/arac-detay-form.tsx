@@ -7,6 +7,7 @@ import {
   parcaSil,
 } from "@/app/actions/araclar";
 import { ARAC_DURUMLARI, ARAC_DURUM_ETIKET, type AracDurum } from "@/lib/arac-durum";
+import { guvenliParcaFotoUrl } from "@/lib/parca-yukleme";
 
 type Usta = { id: string; name: string; email: string };
 type Parca = {
@@ -141,15 +142,7 @@ export function ParcaListesi({
           className="flex items-center justify-between gap-2 rounded-lg border border-zinc-100 bg-zinc-50/50 px-3 py-2"
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            {parca.photoUrl && (
-              <a href={parca.photoUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">
-                <img
-                  src={parca.photoUrl}
-                  alt={parca.name}
-                  className="h-10 w-10 rounded-md border border-zinc-200 object-cover transition-opacity hover:opacity-80"
-                />
-              </a>
-            )}
+            <ParcaFoto url={parca.photoUrl} alt={parca.name} />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-zinc-800">
                 {parca.name}
@@ -181,6 +174,25 @@ export function ParcaListesi({
         </li>
       ))}
     </ul>
+  );
+}
+
+function ParcaFoto({ url, alt }: { url?: string | null; alt: string }) {
+  const foto = guvenliParcaFotoUrl(url);
+  if (!foto) return null;
+  return (
+    <a
+      href={foto}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="shrink-0"
+    >
+      <img
+        src={foto}
+        alt={alt}
+        className="h-10 w-10 rounded-md border border-zinc-200 object-cover transition-opacity hover:opacity-80"
+      />
+    </a>
   );
 }
 
