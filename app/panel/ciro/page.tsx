@@ -14,6 +14,7 @@ export default async function CiroPage() {
       select: {
         id: true,
         name: true,
+        quantity: true,
         buyPrice: true,
         sellPrice: true,
         createdAt: true,
@@ -58,11 +59,12 @@ export default async function CiroPage() {
     }),
   ]);
 
+  // Fiyatlar adetle çarpılarak satır toplamı olarak gönderilir
   const parcalarSer = parcalar.map((p) => ({
     id: p.id,
-    name: p.name,
-    buyPrice: Number(p.buyPrice ?? 0),
-    sellPrice: Number(p.sellPrice ?? 0),
+    name: p.quantity > 1 ? `${p.name} (${p.quantity} adet)` : p.name,
+    buyPrice: Number(p.buyPrice ?? 0) * p.quantity,
+    sellPrice: Number(p.sellPrice ?? 0) * p.quantity,
     createdAt: p.createdAt.toISOString(),
     stockItemId: p.stockItemId,
     vehicleId: p.vehicle.id,

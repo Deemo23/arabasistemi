@@ -21,74 +21,112 @@ export default function PanelShell({
 
   return (
     <div
-      className={`panel-theme ${themeClass} flex min-h-full flex-1 bg-[var(--theme-bg)] text-[var(--theme-text)]`}
+      className={`panel-theme ${themeClass} flex min-h-full flex-1`}
+      style={{ background: "var(--theme-bg)", color: "var(--theme-text)" }}
     >
-      <aside className="hidden w-52 shrink-0 flex-col border-r border-[var(--theme-border)] bg-[var(--theme-sidebar)] px-3 py-4 shadow-sm md:flex">
-        <Link href="/panel" className="mb-6 flex items-center gap-2 text-base font-black">
-          <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[var(--theme-accent)] text-xs text-[var(--theme-text)]">
+      {/* ── Sidebar ──────────────────────────────────────────────── */}
+      <aside
+        className="hidden w-56 shrink-0 flex-col px-3 py-5 md:flex"
+        style={{
+          background: "var(--theme-sidebar)",
+          borderRight: "1px solid var(--theme-border)",
+        }}
+      >
+        {/* Logo */}
+        <Link href="/panel" className="mb-7 flex items-center gap-2.5">
+          <span
+            className="flex h-7 w-7 items-center justify-center rounded-xl text-xs font-black"
+            style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
+          >
             O
           </span>
-          OtoPanel
+          <span className="text-sm font-black tracking-tight" style={{ color: "var(--theme-text)" }}>
+            OtoPanel
+          </span>
         </Link>
 
-        <nav className="flex flex-col gap-4">
+        <nav className="flex flex-col gap-5">
           {isYonetici ? (
             <>
               <MenuGroup title="Genel">
-                <MenuLink href="/panel">Ana Sayfa</MenuLink>
-                <MenuLink href="/panel/uyarilar">Uyarılar</MenuLink>
+                <MenuLink href="/panel" pathname={pathname}>Ana Sayfa</MenuLink>
               </MenuGroup>
               <MenuGroup title="Araç İşleri">
-                <MenuLink href="/panel/araclar">Araçlar</MenuLink>
-                <MenuLink href="/panel/araclar/yeni">Araç Ekle</MenuLink>
+                <MenuLink href="/panel/araclar" pathname={pathname}>Araçlar</MenuLink>
+                <MenuLink href="/panel/araclar/yeni" pathname={pathname}>Araç Ekle</MenuLink>
+                <MenuLink href="/panel/tamamlanan-araclar" pathname={pathname}>Tamamlanan Araçlar</MenuLink>
               </MenuGroup>
               <MenuGroup title="Stok">
-                <MenuLink href="/panel/stok">Stok Listesi</MenuLink>
-                <MenuLink href="/panel/stok-alim">Stok Alımı</MenuLink>
-                <MenuLink href="/panel/tedarikciler">Tedarikçiler</MenuLink>
+                <MenuLink href="/panel/stok" pathname={pathname}>Stok Listesi</MenuLink>
+                <MenuLink href="/panel/stok-alim" pathname={pathname}>Stok Alımı</MenuLink>
+                <MenuLink href="/panel/uyarilar" pathname={pathname}>Uyarılar</MenuLink>
               </MenuGroup>
               <MenuGroup title="Finans">
-                <MenuLink href="/panel/ciro">Cari Ekstre</MenuLink>
-                <MenuLink href="/panel/gecmis">İşlem Geçmişi</MenuLink>
-                <MenuLink href="/panel/guvenlik-loglari">Güvenlik Logları</MenuLink>
+                <MenuLink href="/panel/ciro" pathname={pathname}>Cari Ekstre</MenuLink>
               </MenuGroup>
-              <MenuGroup title="Personel">
-                <MenuLink href="/panel/ustalar">Ustalar</MenuLink>
+              <MenuGroup title="Kayıt">
+                <MenuLink href="/panel/ustalar" pathname={pathname}>Ustalar</MenuLink>
+                <MenuLink href="/panel/tedarikciler" pathname={pathname}>Tedarikçiler</MenuLink>
               </MenuGroup>
-              <MenuGroup title="Hesap">
-                <MenuLink href="/panel/sifre">Şifre Değiştir</MenuLink>
+              <MenuGroup title="Güvenlik">
+                <MenuLink href="/panel/gecmis" pathname={pathname}>İşlem Geçmişi</MenuLink>
+                <MenuLink href="/panel/guvenlik-loglari" pathname={pathname}>Güvenlik Logları</MenuLink>
+                <MenuLink href="/panel/sifre" pathname={pathname}>Şifre Değiştir</MenuLink>
               </MenuGroup>
             </>
           ) : (
             <>
               <MenuGroup title="Araç İşleri">
-                <MenuLink href="/panel">Araçlarım</MenuLink>
-                <MenuLink href="/panel/araclar/yeni">Araç Ekle</MenuLink>
+                <MenuLink href="/panel" pathname={pathname}>Araçlarım</MenuLink>
+                <MenuLink href="/panel/araclar/yeni" pathname={pathname}>Araç Ekle</MenuLink>
               </MenuGroup>
               <MenuGroup title="Hesap">
-                <MenuLink href="/panel/sifre">Şifre Değiştir</MenuLink>
+                <MenuLink href="/panel/sifre" pathname={pathname}>Şifre Değiştir</MenuLink>
               </MenuGroup>
             </>
           )}
         </nav>
       </aside>
 
+      {/* ── İçerik alanı ─────────────────────────────────────────── */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 border-b border-[var(--theme-border)] bg-[var(--theme-surface)]/90 backdrop-blur">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-5">
-            <Link href="/panel" className="text-sm font-black md:hidden">
+        {/* Üst bar */}
+        <header
+          className="sticky top-0 z-10 backdrop-blur"
+          style={{
+            background: "color-mix(in srgb, var(--theme-surface) 92%, transparent)",
+            borderBottom: "1px solid var(--theme-border)",
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
+            <Link
+              href="/panel"
+              className="text-sm font-black md:hidden"
+              style={{ color: "var(--theme-text)" }}
+            >
               OtoPanel
             </Link>
 
             <div className="ml-auto flex items-center gap-2">
               <ThemeToggle />
-              <span className="rounded-full bg-[var(--theme-accent-soft)] px-2.5 py-1 text-xs font-bold text-[var(--theme-text)]">
+              <span
+                className="rounded-full px-3 py-1 text-xs font-black"
+                style={{
+                  background: "var(--theme-accent)",
+                  color: "#0d0d0d",
+                }}
+              >
                 {kullaniciAdi}
               </span>
               <form action={cikisYap}>
                 <button
                   type="submit"
-                  className="rounded-lg border border-[var(--theme-border)] bg-[var(--theme-surface)] px-2.5 py-1 text-xs font-bold text-[var(--theme-text)] transition-colors hover:bg-[var(--theme-surface-soft)]"
+                  className="rounded-lg px-2.5 py-1 text-xs font-bold transition hover:opacity-80"
+                  style={{
+                    border: "1px solid var(--theme-border)",
+                    background: "transparent",
+                    color: "var(--theme-muted)",
+                  }}
                 >
                   Çıkış Yap
                 </button>
@@ -96,39 +134,43 @@ export default function PanelShell({
             </div>
           </div>
 
-          <nav className="flex gap-1.5 overflow-x-auto px-3 pb-2 text-xs md:hidden">
+          {/* Mobil yatay menü */}
+          <nav className="flex gap-1 overflow-x-auto px-4 pb-2 text-xs md:hidden">
             {isYonetici ? (
               <>
-                <MenuLink href="/panel">Ana Sayfa</MenuLink>
-                <MenuLink href="/panel/uyarilar">Uyarılar</MenuLink>
-                <MenuLink href="/panel/araclar">Araçlar</MenuLink>
-                <MenuLink href="/panel/araclar/yeni">Araç Ekle</MenuLink>
-                <MenuLink href="/panel/stok">Stok</MenuLink>
-                <MenuLink href="/panel/stok-alim">Alım</MenuLink>
-                <MenuLink href="/panel/tedarikciler">Tedarikçi</MenuLink>
-                <MenuLink href="/panel/ciro">Cari Ekstre</MenuLink>
-                <MenuLink href="/panel/gecmis">Geçmiş</MenuLink>
-                <MenuLink href="/panel/guvenlik-loglari">Güvenlik</MenuLink>
-                <MenuLink href="/panel/ustalar">Ustalar</MenuLink>
-                <MenuLink href="/panel/sifre">Şifre</MenuLink>
+                <MenuLink href="/panel" pathname={pathname}>Ana Sayfa</MenuLink>
+                <MenuLink href="/panel/araclar" pathname={pathname}>Araçlar</MenuLink>
+                <MenuLink href="/panel/araclar/yeni" pathname={pathname}>Araç Ekle</MenuLink>
+                <MenuLink href="/panel/tamamlanan-araclar" pathname={pathname}>Tamamlanan</MenuLink>
+                <MenuLink href="/panel/stok" pathname={pathname}>Stok</MenuLink>
+                <MenuLink href="/panel/stok-alim" pathname={pathname}>Alım</MenuLink>
+                <MenuLink href="/panel/uyarilar" pathname={pathname}>Uyarılar</MenuLink>
+                <MenuLink href="/panel/ciro" pathname={pathname}>Cari Ekstre</MenuLink>
+                <MenuLink href="/panel/ustalar" pathname={pathname}>Ustalar</MenuLink>
+                <MenuLink href="/panel/tedarikciler" pathname={pathname}>Tedarikçiler</MenuLink>
+                <MenuLink href="/panel/gecmis" pathname={pathname}>Geçmiş</MenuLink>
+                <MenuLink href="/panel/guvenlik-loglari" pathname={pathname}>Güvenlik</MenuLink>
+                <MenuLink href="/panel/sifre" pathname={pathname}>Şifre</MenuLink>
               </>
             ) : (
               <>
-                <MenuLink href="/panel">Araçlarım</MenuLink>
-                <MenuLink href="/panel/araclar/yeni">Araç Ekle</MenuLink>
-                <MenuLink href="/panel/sifre">Şifre</MenuLink>
+                <MenuLink href="/panel" pathname={pathname}>Araçlarım</MenuLink>
+                <MenuLink href="/panel/araclar/yeni" pathname={pathname}>Araç Ekle</MenuLink>
+                <MenuLink href="/panel/sifre" pathname={pathname}>Şifre</MenuLink>
               </>
             )}
           </nav>
         </header>
 
-        <main className="flex flex-1 flex-col px-3 py-4 sm:px-5">{children}</main>
+        <main className="flex flex-1 flex-col px-4 py-5 sm:px-6">{children}</main>
       </div>
     </div>
   );
 }
 
 function temaSinifiBul(pathname: string, isYonetici: boolean) {
+  // Alt temalar artık hepsi aynı sarı/gri paletini paylaşıyor
+  // Sınıflar sadece ileriye dönük uyumluluk için korunuyor
   if (pathname.startsWith("/panel/uyarilar")) return "theme-home";
   if (pathname.startsWith("/panel/stok-alim")) return "theme-add";
   if (pathname.startsWith("/panel/araclar/yeni")) return "theme-add";
@@ -152,10 +194,13 @@ function MenuGroup({
 }) {
   return (
     <div>
-      <p className="mb-1.5 px-2 text-[10px] font-black uppercase tracking-widest text-[var(--theme-muted)]">
+      <p
+        className="mb-1.5 px-2 text-[10px] font-black uppercase tracking-[0.12em]"
+        style={{ color: "var(--theme-muted)" }}
+      >
         {title}
       </p>
-      <div className="flex flex-col gap-1">{children}</div>
+      <div className="flex flex-col gap-0.5">{children}</div>
     </div>
   );
 }
@@ -163,14 +208,35 @@ function MenuGroup({
 function MenuLink({
   href,
   children,
+  pathname,
 }: {
   href: string;
   children: React.ReactNode;
+  pathname: string;
 }) {
+  const aktif =
+    href === "/panel"
+      ? pathname === "/panel"
+      : pathname.startsWith(href);
+
   return (
     <Link
       href={href}
-      className="rounded-xl bg-[var(--theme-accent-soft)] px-2.5 py-1.5 text-xs font-bold text-[var(--theme-text)] transition-colors hover:bg-[var(--theme-accent)]"
+      className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-all"
+      style={
+        aktif
+          ? {
+              background: "var(--theme-accent-soft)",
+              color: "var(--theme-accent)",
+              borderLeft: "3px solid var(--theme-accent)",
+              paddingLeft: "calc(0.625rem - 3px)",
+            }
+          : {
+              color: "var(--theme-text)",
+              borderLeft: "3px solid transparent",
+              paddingLeft: "calc(0.625rem - 3px)",
+            }
+      }
     >
       {children}
     </Link>

@@ -13,131 +13,158 @@ export default async function YoneticiAnaSayfa() {
     dusukStokSayisi,
     stoklar,
     araclar,
-  ] =
-    await Promise.all([
-      prisma.user.count({
-        where: { businessId: session.businessId, role: "MECHANIC" },
-      }),
-      prisma.vehicle.count({ where: { businessId: session.businessId } }),
-      prisma.vehicle.count({
-        where: { businessId: session.businessId, status: { not: "CLOSED" } },
-      }),
-      prisma.vehicle.count({
-        where: { businessId: session.businessId, status: "CLOSED" },
-      }),
-      prisma.stockItem.count({
-        where: { businessId: session.businessId, quantity: { lte: 2 } },
-      }),
-      prisma.stockItem.findMany({ where: { businessId: session.businessId } }),
-      prisma.vehicle.findMany({
-        where: { businessId: session.businessId },
-        include: { parts: true },
-      }),
-    ]);
+  ] = await Promise.all([
+    prisma.user.count({
+      where: { businessId: session.businessId, role: "MECHANIC" },
+    }),
+    prisma.vehicle.count({ where: { businessId: session.businessId } }),
+    prisma.vehicle.count({
+      where: { businessId: session.businessId, status: { not: "CLOSED" } },
+    }),
+    prisma.vehicle.count({
+      where: { businessId: session.businessId, status: "CLOSED" },
+    }),
+    prisma.stockItem.count({
+      where: { businessId: session.businessId, quantity: { lte: 2 } },
+    }),
+    prisma.stockItem.findMany({ where: { businessId: session.businessId } }),
+    prisma.vehicle.findMany({
+      where: { businessId: session.businessId },
+      include: { parts: true },
+    }),
+  ]);
+
   const stokDegeri = stoklar.reduce(
-    (toplam, stok) => toplam + Number(stok.buyPrice) * stok.quantity,
+    (t, s) => t + Number(s.buyPrice) * s.quantity,
     0
   );
   const toplamGelir = araclar.reduce(
-    (toplam, arac) =>
-      toplam +
-      Number(arac.price ?? 0) +
-      Number(arac.labor ?? 0) +
-      arac.parts.reduce((parcaToplam, parca) => parcaToplam + Number(parca.sellPrice ?? 0), 0),
+    (t, a) =>
+      t +
+      Number(a.price ?? 0) +
+      Number(a.labor ?? 0) +
+      a.parts.reduce((p, prc) => p + Number(prc.sellPrice ?? 0) * prc.quantity, 0),
     0
   );
   const toplamMaliyet = araclar.reduce(
-    (toplam, arac) =>
-      toplam +
-      arac.parts.reduce((parcaToplam, parca) => parcaToplam + Number(parca.buyPrice ?? 0), 0),
+    (t, a) =>
+      t + a.parts.reduce((p, prc) => p + Number(prc.buyPrice ?? 0) * prc.quantity, 0),
     0
   );
   const toplamKar = toplamGelir - toplamMaliyet;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div>
-        <p className="text-sm font-bold text-blue-700">Yönetici Paneli</p>
-        <h1 className="text-2xl font-black text-zinc-900">Ana Sayfa</h1>
+        <p className="text-xs font-black uppercase tracking-widest" style={{ color: "var(--theme-accent)" }}>
+          Yönetici Paneli
+        </p>
+        <h1 className="mt-0.5 text-2xl font-black" style={{ color: "var(--theme-text)" }}>
+          Ana Sayfa
+        </h1>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <DashboardKart
+      {/* ── İstatistik kartları ───────────────────────────────────── */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StatKart
           href="/panel/araclar"
-          renk="bg-cyan-100 text-cyan-900"
           baslik="Tüm Araçlar"
-          sayi={aracSayisi}
+          deger={String(aracSayisi)}
           aciklama="Araç listesini aç"
+          vurgu={false}
         />
-        <DashboardKart
+        <StatKart
           href="/panel/araclar?durum=OPEN"
-          renk="bg-rose-100 text-rose-900"
           baslik="Açık İşler"
-          sayi={acikAracSayisi}
+          deger={String(acikAracSayisi)}
           aciklama="İşlemdeki araçlar"
+          vurgu={false}
         />
-        <DashboardKart
+        <StatKart
           href="/panel/araclar?durum=CLOSED"
-          renk="bg-emerald-100 text-emerald-900"
           baslik="Teslim Edilen"
-          sayi={teslimAracSayisi}
+          deger={String(teslimAracSayisi)}
           aciklama="Kapanmış işler"
+          vurgu={false}
         />
-        <DashboardKart
+        <StatKart
           href="/panel/uyarilar"
-          renk="bg-rose-100 text-rose-900"
           baslik="Uyarılar"
-          sayi={dusukStokSayisi}
+          deger={String(dusukStokSayisi)}
           aciklama="Stok adedi 2 veya az"
+          vurgu={dusukStokSayisi > 0}
         />
-        <DashboardKart
+        <StatKart
           href="/panel/ustalar"
-          renk="bg-amber-100 text-amber-900"
           baslik="Ustalar"
-          sayi={ustaSayisi}
+          deger={String(ustaSayisi)}
           aciklama="Usta hesapları"
+          vurgu={false}
         />
-        <DashboardKart
+        <StatKart
           href="/panel/stok"
-          renk="bg-emerald-100 text-emerald-900"
           baslik="Stok Değeri"
-          sayiMetni={para(stokDegeri)}
+          deger={para(stokDegeri)}
           aciklama="Depodaki maliyet"
+          vurgu={true}
         />
-        <DashboardKart
+        <StatKart
           href="/panel/araclar"
-          renk="bg-violet-100 text-violet-900"
           baslik="Toplam Gelir"
-          sayiMetni={para(toplamGelir)}
+          deger={para(toplamGelir)}
           aciklama="Araç + işçilik + parça"
+          vurgu={true}
         />
-        <DashboardKart
+        <StatKart
           href="/panel/araclar"
-          renk="bg-rose-100 text-rose-900"
           baslik="Tahmini Kâr"
-          sayiMetni={para(toplamKar)}
+          deger={para(toplamKar)}
           aciklama="Gelir - parça maliyeti"
+          vurgu={true}
         />
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* ── Hızlı işlem kartları ──────────────────────────────────── */}
+      <div className="grid gap-3 md:grid-cols-2">
         <Link
           href="/panel/araclar/yeni"
-          className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-emerald-100 transition hover:-translate-y-0.5 hover:shadow-md"
+          className="group rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg"
+          style={{
+            background: "var(--theme-surface)",
+            border: "1px solid var(--theme-border)",
+          }}
         >
-          <p className="text-sm font-bold text-emerald-700">Hızlı İşlem</p>
-          <h2 className="mt-1 text-xl font-black text-zinc-900">Araç Ekle</h2>
-          <p className="mt-2 text-sm text-zinc-500">
+          <p
+            className="text-xs font-black uppercase tracking-widest"
+            style={{ color: "var(--theme-accent)" }}
+          >
+            Hızlı İşlem
+          </p>
+          <h2 className="mt-1.5 text-xl font-black" style={{ color: "var(--theme-text)" }}>
+            Araç Ekle
+          </h2>
+          <p className="mt-1.5 text-sm" style={{ color: "var(--theme-muted)" }}>
             Yeni araç kaydı oluşturup ustaya bağla.
           </p>
         </Link>
         <Link
           href="/panel/ustalar"
-          className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-amber-100 transition hover:-translate-y-0.5 hover:shadow-md"
+          className="group rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-lg"
+          style={{
+            background: "var(--theme-surface)",
+            border: "1px solid var(--theme-border)",
+          }}
         >
-          <p className="text-sm font-bold text-amber-700">Personel</p>
-          <h2 className="mt-1 text-xl font-black text-zinc-900">Usta Yönetimi</h2>
-          <p className="mt-2 text-sm text-zinc-500">
+          <p
+            className="text-xs font-black uppercase tracking-widest"
+            style={{ color: "var(--theme-accent)" }}
+          >
+            Personel
+          </p>
+          <h2 className="mt-1.5 text-xl font-black" style={{ color: "var(--theme-text)" }}>
+            Usta Yönetimi
+          </h2>
+          <p className="mt-1.5 text-sm" style={{ color: "var(--theme-muted)" }}>
             Usta ekle, giriş bilgilerini düzenle.
           </p>
         </Link>
@@ -146,29 +173,40 @@ export default async function YoneticiAnaSayfa() {
   );
 }
 
-function DashboardKart({
+function StatKart({
   href,
-  renk,
   baslik,
-  sayi,
-  sayiMetni,
+  deger,
   aciklama,
+  vurgu,
 }: {
   href: string;
-  renk: string;
   baslik: string;
-  sayi?: number;
-  sayiMetni?: string;
+  deger: string;
   aciklama: string;
+  vurgu: boolean;
 }) {
   return (
     <Link
       href={href}
-      className={`rounded-3xl p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${renk}`}
+      className="group rounded-2xl p-4 transition-all hover:-translate-y-0.5 hover:shadow-lg"
+      style={{
+        background: "var(--theme-surface)",
+        border: "1px solid var(--theme-border)",
+      }}
     >
-      <p className="text-sm font-black">{baslik}</p>
-      <p className="mt-3 text-3xl font-black">{sayiMetni ?? sayi}</p>
-      <p className="mt-2 text-sm font-semibold opacity-75">{aciklama}</p>
+      <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>
+        {baslik}
+      </p>
+      <p
+        className="mt-2.5 text-3xl font-black tabular-nums"
+        style={{ color: vurgu ? "var(--theme-accent)" : "var(--theme-text)" }}
+      >
+        {deger}
+      </p>
+      <p className="mt-1.5 text-[11px] font-semibold" style={{ color: "var(--theme-muted)" }}>
+        {aciklama}
+      </p>
     </Link>
   );
 }

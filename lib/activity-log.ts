@@ -5,8 +5,12 @@ export type LogAction =
   | "ARAC_GUNCELLENDI"
   | "ARAC_SILINDI"
   | "ARAC_DURUM_DEGISTI"
+  | "ARAC_BITTI"
+  | "ARAC_FIYATLANDIRILDI"
+  | "ARAC_ODEME_ALINDI"
   | "PARCA_EKLENDI"
   | "PARCA_SILINDI"
+  | "PARCA_FIYAT_GUNCELLENDI"
   | "STOK_EKLENDI"
   | "STOK_GUNCELLENDI"
   | "STOK_SILINDI"
@@ -115,8 +119,12 @@ export const LOG_ETIKET: Record<LogAction, string> = {
   ARAC_GUNCELLENDI: "Araç güncellendi",
   ARAC_SILINDI: "Araç silindi",
   ARAC_DURUM_DEGISTI: "Araç durumu değişti",
+  ARAC_BITTI: "Araç bitirildi",
+  ARAC_FIYATLANDIRILDI: "Araç fiyatlandırıldı",
+  ARAC_ODEME_ALINDI: "Araç ödemesi alındı",
   PARCA_EKLENDI: "Parça eklendi",
   PARCA_SILINDI: "Parça silindi",
+  PARCA_FIYAT_GUNCELLENDI: "Parça fiyatı güncellendi",
   STOK_EKLENDI: "Stok eklendi",
   STOK_GUNCELLENDI: "Stok güncellendi",
   STOK_SILINDI: "Stok silindi",

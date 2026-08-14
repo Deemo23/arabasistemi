@@ -1,15 +1,29 @@
 @import "tailwindcss";
 
+/* ── Temel değişkenler (light varsayılan) ────────────────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --auth-bg: #fff8ef;
+  --background: #f7f7f7;
+  --foreground: #121212;
+
+  /* Auth sayfası */
+  --auth-bg: #f7f7f7;
   --auth-card: #ffffff;
   --auth-input: #ffffff;
-  --auth-accent: #ffb6a6;
-  --auth-border: #f4d2bf;
-  --auth-text: #332b27;
-  --auth-muted: #756862;
+  --auth-accent: #F5C518;
+  --auth-border: #e2e2e2;
+  --auth-text: #121212;
+  --auth-muted: #5a5a5a;
+
+  /* Panel tema — light varsayılan */
+  --theme-bg: #f7f7f7;
+  --theme-sidebar: #ededed;
+  --theme-surface: #ffffff;
+  --theme-surface-soft: #f0f0f0;
+  --theme-accent: #E0B000;
+  --theme-accent-soft: rgba(224,176,0,0.12);
+  --theme-border: #e2e2e2;
+  --theme-text: #121212;
+  --theme-muted: #5a5a5a;
 }
 
 @theme inline {
@@ -19,13 +33,110 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ── Dark tema ───────────────────────────────────────────────────── */
+html.dark {
+  --background: #0d0d0d;
+  --foreground: #f5f5f5;
+
+  --auth-bg: #0d0d0d;
+  --auth-card: #1c1c1c;
+  --auth-input: #242424;
+  --auth-accent: #F5C518;
+  --auth-border: #2a2a2a;
+  --auth-text: #f5f5f5;
+  --auth-muted: #8a8a8a;
+
+  --theme-bg: #0d0d0d;
+  --theme-sidebar: #161616;
+  --theme-surface: #1c1c1c;
+  --theme-surface-soft: #222222;
+  --theme-accent: #F5C518;
+  --theme-accent-soft: rgba(245,197,24,0.13);
+  --theme-border: #2a2a2a;
+  --theme-text: #f5f5f5;
+  --theme-muted: #8a8a8a;
 }
 
+/* ── Light tema (explicit class) ─────────────────────────────────── */
+html.light {
+  --background: #f7f7f7;
+  --foreground: #121212;
+
+  --auth-bg: #f7f7f7;
+  --auth-card: #ffffff;
+  --auth-input: #ffffff;
+  --auth-accent: #E0B000;
+  --auth-border: #e2e2e2;
+  --auth-text: #121212;
+  --auth-muted: #5a5a5a;
+
+  --theme-bg: #f7f7f7;
+  --theme-sidebar: #ededed;
+  --theme-surface: #ffffff;
+  --theme-surface-soft: #f0f0f0;
+  --theme-accent: #E0B000;
+  --theme-accent-soft: rgba(224,176,0,0.12);
+  --theme-border: #e2e2e2;
+  --theme-text: #121212;
+  --theme-muted: #5a5a5a;
+}
+
+/* ── Panel tema alt temaları — hepsi sarı/gri sistemine uyuyor ───── */
+.panel-theme {
+  --theme-bg: #f7f7f7;
+  --theme-sidebar: #ededed;
+  --theme-surface: #ffffff;
+  --theme-surface-soft: #f0f0f0;
+  --theme-accent: #E0B000;
+  --theme-accent-soft: rgba(224,176,0,0.12);
+  --theme-border: #e2e2e2;
+  --theme-text: #121212;
+  --theme-muted: #5a5a5a;
+}
+
+/* Alt temalar aynı sarı paletini paylaşıyor */
+.theme-home {}
+.theme-vehicles {}
+.theme-add {}
+.theme-mechanics {}
+
+/* Dark modda tüm panel alt temaları aynı koyu gri paleti */
+html.dark .panel-theme,
+html.dark .theme-home,
+html.dark .theme-vehicles,
+html.dark .theme-add,
+html.dark .theme-mechanics {
+  --theme-bg: #0d0d0d;
+  --theme-sidebar: #161616;
+  --theme-surface: #1c1c1c;
+  --theme-surface-soft: #222222;
+  --theme-accent: #F5C518;
+  --theme-accent-soft: rgba(245,197,24,0.13);
+  --theme-border: #2a2a2a;
+  --theme-text: #f5f5f5;
+  --theme-muted: #8a8a8a;
+}
+
+/* Light modda tüm panel alt temaları */
+html.light .panel-theme,
+html.light .theme-home,
+html.light .theme-vehicles,
+html.light .theme-add,
+html.light .theme-mechanics {
+  --theme-bg: #f7f7f7;
+  --theme-sidebar: #ededed;
+  --theme-surface: #ffffff;
+  --theme-surface-soft: #f0f0f0;
+  --theme-accent: #E0B000;
+  --theme-accent-soft: rgba(224,176,0,0.12);
+  --theme-border: #e2e2e2;
+  --theme-text: #121212;
+  --theme-muted: #5a5a5a;
+}
+
+/* ── Panel renk override'ları ────────────────────────────────────── */
+
+/* Renkli arka planları accent-soft'a yönlendir */
 .panel-theme [class*="bg-blue-"],
 .panel-theme [class*="bg-cyan-"],
 .panel-theme [class*="bg-amber-"],
@@ -36,6 +147,7 @@
   background-color: var(--theme-accent-soft) !important;
 }
 
+/* Renkli metinleri accent'e yönlendir */
 .panel-theme [class*="text-blue-"],
 .panel-theme [class*="text-cyan-"],
 .panel-theme [class*="text-amber-"],
@@ -43,7 +155,7 @@
 .panel-theme [class*="text-rose-"],
 .panel-theme [class*="text-violet-"],
 .panel-theme [class*="text-green-"] {
-  color: var(--theme-text) !important;
+  color: var(--theme-accent) !important;
 }
 
 .panel-theme [class*="ring-blue-"],
@@ -62,33 +174,94 @@
   border-color: var(--theme-accent) !important;
 }
 
+/* bg-white → theme-surface */
 .panel-theme .bg-white {
   background-color: var(--theme-surface) !important;
 }
 
+/* Gri arka planlar → theme değişkenlerine */
+.panel-theme .bg-zinc-50,
+.panel-theme .bg-zinc-100,
+.panel-theme .bg-slate-50,
+.panel-theme .bg-slate-100 {
+  background-color: var(--theme-surface-soft) !important;
+}
+
+/* Hover gri arka planlar — en kritik sorun */
+.panel-theme .hover\:bg-white:hover,
+.panel-theme .hover\:bg-zinc-50:hover,
+.panel-theme .hover\:bg-zinc-100:hover,
+.panel-theme .hover\:bg-slate-50:hover,
+.panel-theme .hover\:bg-slate-100:hover,
+.panel-theme .hover\:bg-amber-50:hover,
+.panel-theme .hover\:bg-emerald-50:hover,
+.panel-theme .hover\:bg-blue-50:hover,
+.panel-theme .hover\:bg-rose-50:hover,
+.panel-theme .hover\:bg-purple-50:hover,
+.panel-theme .hover\:bg-violet-50:hover,
+.panel-theme .hover\:bg-indigo-50:hover {
+  background-color: var(--theme-surface-soft) !important;
+}
+
+/* Gri/koyu metin renkleri — dark modda okunaklılık */
 .panel-theme [class*="text-zinc-9"],
 .panel-theme [class*="text-slate-9"],
 .panel-theme [class*="text-zinc-8"],
-.panel-theme [class*="text-slate-8"] {
+.panel-theme [class*="text-slate-8"],
+.panel-theme [class*="text-zinc-7"],
+.panel-theme [class*="text-slate-7"],
+.panel-theme [class*="text-gray-9"],
+.panel-theme [class*="text-gray-8"],
+.panel-theme [class*="text-gray-7"],
+.panel-theme .text-black,
+.panel-theme .text-neutral-900,
+.panel-theme .text-neutral-800,
+.panel-theme .text-neutral-700 {
   color: var(--theme-text) !important;
 }
 
 .panel-theme [class*="text-zinc-6"],
 .panel-theme [class*="text-zinc-5"],
+.panel-theme [class*="text-zinc-4"],
 .panel-theme [class*="text-slate-6"],
 .panel-theme [class*="text-slate-5"],
-.panel-theme [class*="text-slate-4"] {
+.panel-theme [class*="text-slate-4"],
+.panel-theme [class*="text-gray-6"],
+.panel-theme [class*="text-gray-5"],
+.panel-theme [class*="text-gray-4"],
+.panel-theme .text-neutral-600,
+.panel-theme .text-neutral-500 {
   color: var(--theme-muted) !important;
 }
 
+/* Input label'ları dark modda okunaklı olsun */
+.panel-theme label,
+.panel-theme legend {
+  color: var(--theme-text);
+}
+
+/* Border renkleri */
 .panel-theme [class*="border-zinc-"],
 .panel-theme [class*="border-slate-"] {
   border-color: var(--theme-border) !important;
 }
 
+/* Divide renkleri */
+.panel-theme [class*="divide-zinc-"],
+.panel-theme [class*="divide-slate-"] > * + * {
+  border-color: var(--theme-border) !important;
+}
+
+/* Hover metin renkleri */
+.panel-theme .hover\:bg-zinc-50:hover *,
+.panel-theme .hover\:bg-white:hover * {
+  /* Çocuk elemanların rengi korunur, sadece arka plan değişir */
+}
+
+/* ── Auth sayfası ────────────────────────────────────────────────── */
 .auth-page {
   background:
-    radial-gradient(circle at top left, var(--auth-accent), transparent 28rem),
+    radial-gradient(circle at top left, rgba(245,197,24,0.15), transparent 28rem),
     var(--auth-bg);
 }
 
@@ -97,193 +270,77 @@
   border: 1px solid var(--auth-border);
 }
 
-html.dark {
-  --background: #151312;
-  --foreground: #f7eee6;
-  --auth-bg: #151312;
-  --auth-card: #1f1d1b;
-  --auth-input: #2a2521;
-  --auth-accent: #f4a28f;
-  --auth-border: #403831;
-  --auth-text: #f7eee6;
-  --auth-muted: #c8bab0;
-}
-
-html.dark .panel-theme {
-  --theme-bg: #151312;
-  --theme-sidebar: #24201d;
-  --theme-surface: #1f1d1b;
-  --theme-surface-soft: #2a2521;
-  --theme-accent: #f4a28f;
-  --theme-accent-soft: #3a2b27;
-  --theme-border: #403831;
-  --theme-text: #f7eee6;
-  --theme-muted: #c8bab0;
-}
-
-html.dark .theme-vehicles {
-  --theme-accent: #9bcec1;
-  --theme-accent-soft: #203832;
-}
-
-html.dark .theme-add {
-  --theme-accent: #ffd19b;
-  --theme-accent-soft: #3a2f20;
-}
-
-html.dark .theme-mechanics {
-  --theme-accent: #8fc5de;
-  --theme-accent-soft: #1f3440;
-}
-
-html.light {
-  --background: #ffffff;
-  --foreground: #171717;
-  --auth-bg: #fff8ef;
-  --auth-card: #ffffff;
-  --auth-input: #ffffff;
-  --auth-accent: #ffb6a6;
-  --auth-border: #f4d2bf;
-  --auth-text: #332b27;
-  --auth-muted: #756862;
-}
-
-html.light .panel-theme {
-  --theme-bg: #fff8ef;
-  --theme-sidebar: #ffebd3;
-  --theme-surface: #ffffff;
-  --theme-surface-soft: #fff2e2;
-  --theme-accent: #ff9f8d;
-  --theme-accent-soft: #ffddd4;
-  --theme-border: #f4d2bf;
-  --theme-text: #332b27;
-  --theme-muted: #756862;
-}
-
-html.light .theme-vehicles {
-  --theme-bg: #f2f8f6;
-  --theme-sidebar: #d8eee9;
-  --theme-surface-soft: #e7f5f1;
-  --theme-accent: #9bcec1;
-  --theme-accent-soft: #d8eee9;
-  --theme-border: #b7dcd3;
-}
-
-html.light .theme-add {
-  --theme-bg: #fff6eb;
-  --theme-sidebar: #ffebd3;
-  --theme-surface-soft: #fff0db;
-  --theme-accent: #ffb86f;
-  --theme-accent-soft: #ffe4bd;
-  --theme-border: #ecc99a;
-}
-
-html.light .theme-mechanics {
-  --theme-bg: #f0f6f8;
-  --theme-sidebar: #d7eaf3;
-  --theme-surface-soft: #e4f2f7;
-  --theme-accent: #67a2c5;
-  --theme-accent-soft: #d6ebf6;
-  --theme-border: #aacbdd;
-}
-
+/* ── Genel body ──────────────────────────────────────────────────── */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 input,
 textarea,
 select {
-  background-color: #ffffff;
-  color: #1f2937;
   color-scheme: light;
   font-size: 0.875rem !important;
 }
 
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #242424 !important;
+  color: #f5f5f5 !important;
+  color-scheme: dark;
+  border-color: #2a2a2a !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #6b6b6b !important;
+}
+
+/* Readonly / disabled kutular dark modda */
+html.dark input[readonly],
+html.dark input:disabled,
+html.dark textarea[readonly],
+html.dark textarea:disabled {
+  background-color: #1a1a1a !important;
+  color: #9a9a9a !important;
+  border-color: #2a2a2a !important;
+}
+
+/* select dark mod */
+html.dark select option {
+  background-color: #242424;
+  color: #f5f5f5;
+}
+
 input::placeholder,
 textarea::placeholder {
-  color: #64748b;
+  color: #6b6b6b;
 }
 
 button {
   font-size: 0.875rem !important;
+  cursor: pointer;
 }
 
-.panel-theme {
-  --theme-bg: #fff8ef;
-  --theme-sidebar: #ffebd3;
-  --theme-surface: #ffffff;
-  --theme-surface-soft: #fff2e2;
-  --theme-accent: #ff9f8d;
-  --theme-accent-soft: #ffddd4;
-  --theme-border: #f4d2bf;
-  --theme-text: #332b27;
-  --theme-muted: #756862;
+button:disabled {
+  cursor: not-allowed;
 }
 
-.theme-home {
-  --theme-bg: #fff8ef;
-  --theme-sidebar: #ffebd3;
-  --theme-surface-soft: #fff1dd;
-  --theme-accent: #ffb6a6;
-  --theme-accent-soft: #ffe0d8;
-  --theme-border: #efcbb9;
+/* Tıklanabilir link ve butonlar için pointer */
+a {
+  cursor: pointer;
 }
 
-.theme-vehicles {
-  --theme-bg: #f2f8f6;
-  --theme-sidebar: #d8eee9;
-  --theme-surface-soft: #e7f5f1;
-  --theme-accent: #9bcec1;
-  --theme-accent-soft: #d8eee9;
-  --theme-border: #b7dcd3;
+/* Readonly div'ler (parça satış gibi) dark modda */
+html.dark .readonly-display {
+  background-color: #1a1a1a !important;
+  color: #9a9a9a !important;
+  border-color: #2a2a2a !important;
 }
 
-.theme-add {
-  --theme-bg: #fff6eb;
-  --theme-sidebar: #ffebd3;
-  --theme-surface-soft: #fff0db;
-  --theme-accent: #ffb86f;
-  --theme-accent-soft: #ffe4bd;
-  --theme-border: #ecc99a;
-}
-
-.theme-mechanics {
-  --theme-bg: #f0f6f8;
-  --theme-sidebar: #d7eaf3;
-  --theme-surface-soft: #e4f2f7;
-  --theme-accent: #67a2c5;
-  --theme-accent-soft: #d6ebf6;
-  --theme-border: #aacbdd;
-}
-
-@media (prefers-color-scheme: dark) {
-  .panel-theme {
-    --theme-bg: #151312;
-    --theme-sidebar: #24201d;
-    --theme-surface: #1f1d1b;
-    --theme-surface-soft: #2a2521;
-    --theme-accent: #f4a28f;
-    --theme-accent-soft: #3a2b27;
-    --theme-border: #403831;
-    --theme-text: #f7eee6;
-    --theme-muted: #c8bab0;
-  }
-
-  .theme-vehicles {
-    --theme-accent: #9bcec1;
-    --theme-accent-soft: #203832;
-  }
-
-  .theme-add {
-    --theme-accent: #ffd19b;
-    --theme-accent-soft: #3a2f20;
-  }
-
-  .theme-mechanics {
-    --theme-accent: #8fc5de;
-    --theme-accent-soft: #1f3440;
-  }
+/* ── Flicker önleme — tema script'i body'den önce çalışır ───────── */
+html:not(.dark):not(.light) {
+  /* Henüz sınıf atanmamışsa sistem tercihini kullan */
 }

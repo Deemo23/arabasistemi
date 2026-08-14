@@ -2,7 +2,6 @@ import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { tarihSaatYaz } from "@/lib/tarih";
-import DurumEtiketi from "@/app/panel/durum-etiketi";
 
 export default async function UstaAnaSayfa({
   searchParams,
@@ -13,8 +12,16 @@ export default async function UstaAnaSayfa({
   const { q = "" } = (await searchParams) ?? {};
   const arama = q.trim().toLocaleLowerCase("tr-TR");
 
+  // Bitti işaretlenen araçlar gün sonuna kadar (23:59:59) listede kalır,
+  // ertesi günden itibaren ustanın panelinde görünmez. Yönetici her zaman görür.
+  const bugunBasi = new Date();
+  bugunBasi.setHours(0, 0, 0, 0);
+
   const araclar = await prisma.vehicle.findMany({
-    where: { createdById: session.userId },
+    where: {
+      createdById: session.userId,
+      OR: [{ finishedAt: null }, { finishedAt: { gte: bugunBasi } }],
+    },
     orderBy: { createdAt: "desc" },
   });
   const filtreliAraclar = araclar.filter((arac) =>
@@ -73,7 +80,15 @@ export default async function UstaAnaSayfa({
                   </p>
                   <p className="text-[11px] text-zinc-400">{tarihSaatYaz(arac.createdAt)}</p>
                 </div>
-                <DurumEtiketi durum={arac.status} />
+                {arac.finishedAt != null ? (
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">
+                    ✓ Bitti
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-600">
+                    Devam ediyor
+                  </span>
+                )}
               </Link>
             </li>
           ))}

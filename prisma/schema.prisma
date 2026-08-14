@@ -102,6 +102,17 @@ model Vehicle {
   status       VehicleStatus @default(OPEN)
   price        Decimal?
   labor        Decimal?
+  finishedAt   DateTime?
+  // Fiyatlandırma onaylandığında set edilir (ödeme bekliyor aşaması)
+  pricedAt     DateTime?
+  // Ödeme tamamlandığında set edilir
+  paidAt       DateTime?
+  // Müşteriden alınacak toplam tutar (fiyatlandırma sonrası)
+  paidAmount   Decimal?
+  // İskonto tutarı
+  discount     Decimal?
+  // Müşterinin şimdiye kadar ödediği tutar (kısmi ödeme desteği)
+  collectedAmount Decimal?
   createdById  String
   businessId   String
   createdAt    DateTime      @default(now())
@@ -122,6 +133,7 @@ model Part {
   brand       String?
   partType    String?
   supplierId  String?
+  quantity    Int      @default(1)
   buyPrice    Decimal?
   sellPrice   Decimal?
   photoUrl    String?

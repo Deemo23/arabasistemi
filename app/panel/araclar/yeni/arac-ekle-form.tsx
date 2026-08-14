@@ -12,18 +12,27 @@ export default function AracEkleForm({
 }) {
   const [state, formAction, beklemede] = useActionState(aracEkle, undefined);
 
+  const inp = "rounded-xl px-4 py-3 text-lg outline-none w-full transition-colors";
+  const inpStyle = {
+    border: "2px solid var(--theme-border)",
+    background: "var(--theme-surface-soft)",
+    color: "var(--theme-text)",
+  } as React.CSSProperties;
+  const labelStyle = { color: "var(--theme-text)" } as React.CSSProperties;
+
   return (
     <form action={formAction} className="flex flex-col gap-5">
       {kullaniciRolu === "ADMIN" && (
         <div className="flex flex-col gap-2">
-          <label htmlFor="mechanicId" className="text-base font-semibold text-zinc-800">
+          <label htmlFor="mechanicId" className="text-base font-semibold" style={labelStyle}>
             Aracı Kaydedecek Usta
           </label>
           <select
             id="mechanicId"
             name="mechanicId"
             required
-            className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none"
+            className={inp}
+            style={inpStyle}
           >
             <option value="">Usta seçin</option>
             {ustalar.map((usta) => (
@@ -42,7 +51,7 @@ export default function AracEkleForm({
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <label htmlFor="plate" className="text-base font-semibold text-zinc-800">
+          <label htmlFor="plate" className="text-base font-semibold" style={labelStyle}>
             Plaka
           </label>
           <input
@@ -52,12 +61,13 @@ export default function AracEkleForm({
             required
             autoFocus
             placeholder="34 ABC 123"
-            className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg uppercase focus:border-blue-500 focus:outline-none"
+            className={`${inp} uppercase`}
+            style={inpStyle}
           />
         </div>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="customerName" className="text-base font-semibold text-zinc-800">
+          <label htmlFor="customerName" className="text-base font-semibold" style={labelStyle}>
             Müşteri Adı
           </label>
           <input
@@ -66,12 +76,13 @@ export default function AracEkleForm({
             type="text"
             required
             placeholder="Örn: Ahmet Kara"
-            className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none"
+            className={inp}
+            style={inpStyle}
           />
         </div>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="brand" className="text-base font-semibold text-zinc-800">
+          <label htmlFor="brand" className="text-base font-semibold" style={labelStyle}>
             Marka
           </label>
           <input
@@ -80,12 +91,13 @@ export default function AracEkleForm({
             type="text"
             required
             placeholder="Örn: Fiat"
-            className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none"
+            className={inp}
+            style={inpStyle}
           />
         </div>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="model" className="text-base font-semibold text-zinc-800">
+          <label htmlFor="model" className="text-base font-semibold" style={labelStyle}>
             Model
           </label>
           <input
@@ -94,12 +106,13 @@ export default function AracEkleForm({
             type="text"
             required
             placeholder="Örn: Egea"
-            className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none"
+            className={inp}
+            style={inpStyle}
           />
         </div>
 
         <div className="flex flex-col gap-2">
-          <label htmlFor="mileage" className="text-base font-semibold text-zinc-800">
+          <label htmlFor="mileage" className="text-base font-semibold" style={labelStyle}>
             Kilometre
           </label>
           <input
@@ -109,43 +122,17 @@ export default function AracEkleForm({
             min={0}
             required
             placeholder="Örn: 125000"
-            className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none"
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-5 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="price" className="text-base font-semibold text-zinc-800">
-            Fiyat
-          </label>
-          <input
-            id="price"
-            name="price"
-            type="text"
-            inputMode="decimal"
-            placeholder="Örn: 1500"
-            className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none"
-          />
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <label htmlFor="labor" className="text-base font-semibold text-zinc-800">
-            İşçilik
-          </label>
-          <input
-            id="labor"
-            name="labor"
-            type="text"
-            inputMode="decimal"
-            placeholder="Örn: 500"
-            className="rounded-xl border-2 border-zinc-300 px-4 py-3 text-lg focus:border-blue-500 focus:outline-none"
+            className={inp}
+            style={inpStyle}
           />
         </div>
       </div>
 
       {state?.hata && (
-        <p className="rounded-lg bg-red-50 px-4 py-3 text-base font-medium text-red-700">
+        <p
+          className="rounded-lg px-4 py-3 text-base font-medium"
+          style={{ background: "rgba(239,68,68,0.1)", color: "#ef4444" }}
+        >
           {state.hata}
         </p>
       )}
@@ -153,7 +140,8 @@ export default function AracEkleForm({
       <button
         type="submit"
         disabled={beklemede}
-        className="rounded-xl bg-blue-600 px-4 py-4 text-xl font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
+        className="rounded-xl px-4 py-4 text-xl font-black transition-all hover:opacity-90 hover:shadow-md active:scale-[0.98] disabled:opacity-60"
+        style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
       >
         {beklemede ? "Kaydediliyor..." : "Aracı Kaydet"}
       </button>

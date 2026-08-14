@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { OpsiyonelSifreSemasi, SifreSemasi } from "@/lib/validations";
+import { logKaydet } from "@/lib/activity-log";
 
 const UstaEkleFormSchema = z.object({
   name: z.string().trim().min(2, { error: "Adı en az 2 karakter olmalı." }),
@@ -58,7 +59,7 @@ export async function ustaEkle(
 
   const hashlenmisSifre = await bcrypt.hash(password, 10);
 
-  await prisma.user.create({
+  const yeniUsta = await prisma.user.create({
     data: {
       name,
       email,
@@ -68,12 +69,28 @@ export async function ustaEkle(
     },
   });
 
+  await logKaydet({
+    businessId: yonetici.businessId,
+    userId: yonetici.userId,
+    userName: yonetici.name,
+    action: "USTA_EKLENDI",
+    entity: "User",
+    entityId: yeniUsta.id,
+    entityName: name,
+    detail: `Kullanıcı adı: ${email}`,
+  });
+
   revalidatePath("/panel");
   return undefined;
 }
 
 export async function ustaSil(ustaId: string) {
   const yonetici = await verifyAdmin();
+
+  const usta = await prisma.user.findFirst({
+    where: { id: ustaId, businessId: yonetici.businessId, role: "MECHANIC" },
+    select: { name: true, email: true },
+  });
 
   try {
     await prisma.user.delete({
@@ -88,6 +105,17 @@ export async function ustaSil(ustaId: string) {
       "Bu usta silinemedi. Kayıtlı araçları olabilir, önce onları kontrol edin."
     );
   }
+
+  await logKaydet({
+    businessId: yonetici.businessId,
+    userId: yonetici.userId,
+    userName: yonetici.name,
+    action: "USTA_SILINDI",
+    entity: "User",
+    entityId: ustaId,
+    entityName: usta?.name,
+    detail: `Kullanıcı adı: ${usta?.email ?? ""}`,
+  });
 
   revalidatePath("/panel");
 }
@@ -150,6 +178,17 @@ export async function ustaGuncelle(
           }
         : {}),
     },
+  });
+
+  await logKaydet({
+    businessId: yonetici.businessId,
+    userId: yonetici.userId,
+    userName: yonetici.name,
+    action: "USTA_GUNCELLENDI",
+    entity: "User",
+    entityId: ustaId,
+    entityName: name,
+    detail: `Kullanıcı adı: ${email}${yeniSifre ? " · şifre değiştirildi" : ""}`,
   });
 
   revalidatePath("/panel");

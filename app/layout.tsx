@@ -17,12 +17,27 @@ export const metadata: Metadata = {
   description: "Tamirci dükkanı için araç ve usta takip sistemi",
 };
 
+// Flicker önleme: sayfa render edilmeden önce doğru tema class'ını ekle
+const temaScript = `
+(function(){
+  try {
+    var t = localStorage.getItem('tema');
+    var koyu = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.add(koyu ? 'dark' : 'light');
+  } catch(e) {}
+})();
+`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="tr"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: temaScript }} />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

@@ -34,11 +34,17 @@ export default function ParcaEkleForm({
   aracId,
   stoklar,
   tedarikciler,
+  mod = "tam",
+  onBasari,
 }: {
   aracId: string;
   stoklar: Stok[];
   tedarikciler: Tedarikci[];
+  /** "basit": usta görünümü — marka/tür/tedarikçi ve fiyatlar gizli, arkaplanda tutulur */
+  mod?: "tam" | "basit";
+  onBasari?: () => void;
 }) {
+  const basit = mod === "basit";
   const action = parcaEkle.bind(null, aracId);
   const [state, formAction, beklemede] = useActionState(action, undefined);
   const formRef = useRef<HTMLFormElement>(null);
@@ -60,6 +66,7 @@ export default function ParcaEkleForm({
   const [marka, setMarka] = useState("");
   const [supplierId, setSupplierId] = useState("");
   const [parcaTuru, setParcaTuru] = useState("");
+  const [adet, setAdet] = useState("");
 
   // ── Fotoğraf ────────────────────────────────────────────────────────
   const [fotoUrl, setFotoUrl] = useState("");
@@ -96,6 +103,7 @@ export default function ParcaEkleForm({
     setMarka("");
     setSupplierId("");
     setParcaTuru("");
+    setAdet("");
     setFotoUrl("");
     if (fotoInputRef.current) fotoInputRef.current.value = "";
     setTimeout(() => parcaAdInputRef.current?.focus(), 50);
@@ -106,7 +114,9 @@ export default function ParcaEkleForm({
     if (!state?.hata && state !== undefined) {
       formRef.current?.reset();
       temizle();
+      onBasari?.();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   // ── Parça adı öneri listesi ─────────────────────────────────────────
@@ -207,7 +217,9 @@ export default function ParcaEkleForm({
                     </span>
                   </div>
                   <span className="shrink-0 text-xs text-zinc-500">
-                    {Number(stok.sellPrice).toLocaleString("tr-TR")} TL · {stok.quantity} adet
+                    {basit
+                      ? `${stok.quantity} adet`
+                      : `${Number(stok.sellPrice).toLocaleString("tr-TR")} TL · ${stok.quantity} adet`}
                   </span>
                 </button>
               ))}
@@ -223,25 +235,19 @@ export default function ParcaEkleForm({
           <div className="flex items-center justify-between rounded-lg border border-amber-100 bg-amber-50/70 px-3 py-2">
             <span className="text-xs font-semibold text-amber-900">
               {seciliStok.name}
-              {seciliStok.brand && ` · ${seciliStok.brand}`}
+              {!basit && seciliStok.brand && ` · ${seciliStok.brand}`}
               {seciliStok.partNo && ` · #${seciliStok.partNo}`}
-              {" · "}{Number(seciliStok.sellPrice).toLocaleString("tr-TR")} TL · {seciliStok.quantity} adet
+              {!basit && ` · ${Number(seciliStok.sellPrice).toLocaleString("tr-TR")} TL`}
+              {" · "}{seciliStok.quantity} adet stokta
             </span>
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
-              <input
-                type="checkbox"
-                name="stoktanDus"
-                defaultChecked
-                className="h-3.5 w-3.5 rounded border-amber-300"
-              />
-              Stoktan düş
-            </label>
+            {/* Stok seçiliyse her zaman düşülür — kullanıcıya checkbox gösterilmez */}
+            <input type="hidden" name="stoktanDus" value="on" />
           </div>
         )}
         <input type="hidden" name="stockItemId" value={seciliStok?.id ?? ""} />
       </div>
 
-      {/* ── Parça no + Marka ─────────────────────────────────────────── */}
+      {/* ── Parça no + Adet ──────────────────────────────────────────── */}
       <div className="grid gap-2 sm:grid-cols-2">
         {/* Parça no — kendi autocomplete'i var */}
         <div className="flex flex-col gap-1">
@@ -294,62 +300,92 @@ export default function ParcaEkleForm({
           </div>
         </div>
 
-        {/* Marka — kontrollü input */}
+        {/* Adet */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="brand" className="text-xs font-semibold text-zinc-600">
-            Marka <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
+          <label htmlFor="quantity" className="text-xs font-semibold text-zinc-600">
+            Adet <span className="font-normal text-zinc-400">(boşsa 1)</span>
           </label>
           <input
-            id="brand"
-            name="brand"
-            type="text"
-            value={marka}
-            onChange={(e) => setMarka(e.target.value)}
-            placeholder="Bosch, NGK, vb."
+            id="quantity"
+            name="quantity"
+            type="number"
+            min={1}
+            max={9999}
+            step={1}
+            value={adet}
+            onChange={(e) => setAdet(e.target.value)}
+            placeholder="1"
             className={INP}
           />
         </div>
       </div>
 
-      {/* ── Parça türü + Tedarikçi ───────────────────────────────────── */}
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="partType" className="text-xs font-semibold text-zinc-600">
-            Parça türü <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
-          </label>
-          <select
-            id="partType"
-            name="partType"
-            value={parcaTuru}
-            onChange={(e) => setParcaTuru(e.target.value)}
-            className={INP}
-          >
-            <option value="">— Seçilmedi —</option>
-            {PARCA_TURLERI.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
-        </div>
+      {basit ? (
+        /* Usta modu: marka / tür / tedarikçi görünmez, arkaplanda taşınır */
+        <>
+          <input type="hidden" name="brand" value={marka} />
+          <input type="hidden" name="partType" value={parcaTuru} />
+          <input type="hidden" name="supplierId" value={supplierId} />
+        </>
+      ) : (
+        <>
+          {/* ── Marka ─────────────────────────────────────────────────── */}
+          <div className="flex flex-col gap-1">
+            <label htmlFor="brand" className="text-xs font-semibold text-zinc-600">
+              Marka <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
+            </label>
+            <input
+              id="brand"
+              name="brand"
+              type="text"
+              value={marka}
+              onChange={(e) => setMarka(e.target.value)}
+              placeholder="Bosch, NGK, vb."
+              className={INP}
+            />
+          </div>
 
-        {/* Tedarikçi — kontrollü select */}
-        <div className="flex flex-col gap-1">
-          <label htmlFor="supplierId" className="text-xs font-semibold text-zinc-600">
-            Tedarikçi <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
-          </label>
-          <select
-            id="supplierId"
-            name="supplierId"
-            value={supplierId}
-            onChange={(e) => setSupplierId(e.target.value)}
-            className={INP}
-          >
-            <option value="">— Seçilmedi —</option>
-            {tedarikciler.map((t) => (
-              <option key={t.id} value={t.id}>{t.name}</option>
-            ))}
-          </select>
-        </div>
-      </div>
+          {/* ── Parça türü + Tedarikçi ───────────────────────────────── */}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="flex flex-col gap-1">
+              <label htmlFor="partType" className="text-xs font-semibold text-zinc-600">
+                Parça türü <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
+              </label>
+              <select
+                id="partType"
+                name="partType"
+                value={parcaTuru}
+                onChange={(e) => setParcaTuru(e.target.value)}
+                className={INP}
+              >
+                <option value="">— Seçilmedi —</option>
+                {PARCA_TURLERI.map((t) => (
+                  <option key={t} value={t}>{t}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Tedarikçi — kontrollü select */}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="supplierId" className="text-xs font-semibold text-zinc-600">
+                Tedarikçi <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
+              </label>
+              <select
+                id="supplierId"
+                name="supplierId"
+                value={supplierId}
+                onChange={(e) => setSupplierId(e.target.value)}
+                className={INP}
+              >
+                <option value="">— Seçilmedi —</option>
+                {tedarikciler.map((t) => (
+                  <option key={t.id} value={t.id}>{t.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </>
+      )}
 
       {/* ── Fotoğraf ─────────────────────────────────────────────────── */}
       <div className="flex flex-col gap-1">

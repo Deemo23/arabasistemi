@@ -1,13 +1,20 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useTransition, useState } from "react";
 import {
   aracGuncelle,
   aracSil,
   parcaSil,
+  parcaFiyatGuncelle,
 } from "@/app/actions/araclar";
-import { ARAC_DURUMLARI, ARAC_DURUM_ETIKET, type AracDurum } from "@/lib/arac-durum";
+import type { AracDurum } from "@/lib/arac-durum";
 import { guvenliParcaFotoUrl } from "@/lib/parca-yukleme";
+
+const para = new Intl.NumberFormat("tr-TR", {
+  style: "currency",
+  currency: "TRY",
+  maximumFractionDigits: 0,
+});
 
 type Usta = { id: string; name: string; email: string };
 type Parca = {
@@ -16,6 +23,7 @@ type Parca = {
   number: string | null;
   brand?: string | null;
   partType?: string | null;
+  quantity?: number;
   buyPrice?: number | null;
   sellPrice?: number | null;
   stockItemId?: string | null;
@@ -80,25 +88,8 @@ export default function AracDetayForm({
           defaultValue={String(arac.mileage)}
           type="number"
         />
-        <div className="flex flex-col gap-1">
-          <label htmlFor="status" className="text-xs font-semibold text-zinc-600">
-            Durum
-          </label>
-          <select
-            id="status"
-            name="status"
-            defaultValue={arac.status}
-            className="rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none"
-          >
-            {ARAC_DURUMLARI.map((durum) => (
-              <option key={durum} value={durum}>
-                {ARAC_DURUM_ETIKET[durum]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <Alan id="price" label="Fiyat" defaultValue={arac.price} />
-        <Alan id="labor" label="İşçilik" defaultValue={arac.labor} />
+        {/* Durum aşama akışıyla (fiyatlandırma/ödeme) otomatik yönetilir, yönetici değiştiremez */}
+        <input type="hidden" name="status" value={arac.status} />
       </div>
 
       {state?.hata && (
@@ -126,9 +117,12 @@ export default function AracDetayForm({
 export function ParcaListesi({
   aracId,
   parcalar,
+  fiyatGoster = true,
 }: {
   aracId: string;
   parcalar: Parca[];
+  /** false: usta görünümü — fiyat/marka/tür bilgileri gizlenir */
+  fiyatGoster?: boolean;
 }) {
   if (parcalar.length === 0) {
     return <p className="text-xs text-zinc-500">Henüz parça yok.</p>;
@@ -139,41 +133,132 @@ export function ParcaListesi({
       {parcalar.map((parca) => (
         <li
           key={parca.id}
-          className="flex items-center justify-between gap-2 rounded-lg border border-zinc-100 bg-zinc-50/50 px-3 py-2"
+          className="flex flex-col gap-1.5 rounded-lg px-3 py-2"
+          style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)" }}
         >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <ParcaFoto url={parca.photoUrl} alt={parca.name} />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-zinc-800">
-                {parca.name}
-                {parca.number ? (
-                  <span className="ml-1.5 text-[11px] font-medium text-zinc-500">
-                    #{parca.number}
-                  </span>
-                ) : null}
-              </p>
-              <p className="text-[11px] text-zinc-500">
-                {[
-                  parca.brand,
-                  parca.partType,
-                  parca.stockItemId ? "Stoktan" : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-              <p className="text-[11px] text-zinc-400">
-                {parca.buyPrice != null || parca.sellPrice != null
-                  ? `${parca.buyPrice != null ? `Alış ${Number(parca.buyPrice).toLocaleString("tr-TR")}` : ""}${
-                      parca.buyPrice != null && parca.sellPrice != null ? " / " : ""
-                    }${parca.sellPrice != null ? `Satış ${Number(parca.sellPrice).toLocaleString("tr-TR")}` : ""} TL`
-                  : "Fiyat yok"}
-              </p>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <ParcaFoto url={parca.photoUrl} alt={parca.name} />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold" style={{ color: "var(--theme-text)" }}>
+                  {parca.name}
+                  {parca.number ? (
+                    <span className="ml-1.5 text-[11px] font-medium" style={{ color: "var(--theme-muted)" }}>
+                      #{parca.number}
+                    </span>
+                  ) : null}
+                  {(parca.quantity ?? 1) > 1 ? (
+                    <span
+                      className="ml-1.5 rounded px-1.5 py-0.5 text-[11px] font-bold"
+                      style={{ background: "var(--theme-accent-soft)", color: "var(--theme-accent)" }}
+                    >
+                      {parca.quantity} adet
+                    </span>
+                  ) : null}
+                </p>
+                <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>
+                  {(fiyatGoster ? [parca.brand, parca.partType] : []).filter(Boolean).join(" · ")}
+                </p>
+                {fiyatGoster && parca.stockItemId && (
+                  <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>
+                    {parca.buyPrice != null || parca.sellPrice != null
+                      ? `${parca.buyPrice != null ? `Alış ${Number(parca.buyPrice).toLocaleString("tr-TR")}` : ""}${
+                          parca.buyPrice != null && parca.sellPrice != null ? " / " : ""
+                        }${parca.sellPrice != null ? `Satış ${Number(parca.sellPrice).toLocaleString("tr-TR")}` : ""} TL`
+                      : "Fiyat yok"}
+                  </p>
+                )}
+              </div>
             </div>
+            <ParcaSilButonu aracId={aracId} parcaId={parca.id} />
           </div>
-          <ParcaSilButonu aracId={aracId} parcaId={parca.id} />
+
+          {/* Stoktan gelmeyen parçaların fiyatı düzenlenebilir */}
+          {fiyatGoster && !parca.stockItemId && (
+            <ParcaFiyatDuzenle
+              aracId={aracId}
+              parcaId={parca.id}
+              mevcutSellPrice={parca.sellPrice ?? null}
+            />
+          )}
         </li>
       ))}
     </ul>
+  );
+}
+
+function ParcaFiyatDuzenle({
+  aracId,
+  parcaId,
+  mevcutSellPrice,
+}: {
+  aracId: string;
+  parcaId: string;
+  mevcutSellPrice: number | null;
+}) {
+  const [deger, setDeger] = useState(
+    mevcutSellPrice != null ? String(mevcutSellPrice) : ""
+  );
+  const [beklemede, startTransition] = useTransition();
+  const [mesaj, setMesaj] = useState<{ tip: "ok" | "hata"; metin: string } | null>(null);
+
+  function kaydet() {
+    const sayi = parseFloat(deger.replace(",", "."));
+    if (isNaN(sayi) || sayi < 0) {
+      setMesaj({ tip: "hata", metin: "Geçerli bir tutar girin." });
+      return;
+    }
+    setMesaj(null);
+    startTransition(async () => {
+      const sonuc = await parcaFiyatGuncelle(aracId, parcaId, sayi);
+      if (sonuc.hata) {
+        setMesaj({ tip: "hata", metin: sonuc.hata });
+      } else {
+        setMesaj({ tip: "ok", metin: "Kaydedildi." });
+      }
+    });
+  }
+
+  return (
+    <div
+      className="flex flex-wrap items-center gap-2 pt-1.5"
+      style={{ borderTop: "1px solid var(--theme-border)" }}
+    >
+      <p className="text-[11px] font-semibold shrink-0" style={{ color: "var(--theme-muted)" }}>
+        Satış fiyatı (₺):
+      </p>
+      <input
+        type="text"
+        inputMode="decimal"
+        value={deger}
+        onChange={(e) => { setDeger(e.target.value); setMesaj(null); }}
+        placeholder="örn: 450"
+        className="w-28 rounded-md px-2 py-1 text-sm outline-none"
+        style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface)", color: "var(--theme-text)" }}
+      />
+      {deger && (
+        <p className="text-[11px] shrink-0" style={{ color: "var(--theme-muted)" }}>
+          = {para.format(parseFloat(deger.replace(",", ".")) || 0)}
+        </p>
+      )}
+      <button
+        type="button"
+        disabled={beklemede}
+        onClick={kaydet}
+        className="rounded-md px-2.5 py-1 text-xs font-semibold transition hover:opacity-80 disabled:opacity-60"
+        style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
+      >
+        {beklemede ? "..." : "Kaydet"}
+      </button>
+      {mesaj && (
+        <p
+          className="text-[11px] font-semibold"
+          style={{ color: mesaj.tip === "ok" ? "var(--theme-accent)" : "#ef4444" }}
+        >
+          {mesaj.metin}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -190,7 +275,8 @@ function ParcaFoto({ url, alt }: { url?: string | null; alt: string }) {
       <img
         src={foto}
         alt={alt}
-        className="h-10 w-10 rounded-md border border-zinc-200 object-cover transition-opacity hover:opacity-80"
+        className="h-10 w-10 rounded-md object-cover transition-opacity hover:opacity-80"
+        style={{ border: "1px solid var(--theme-border)" }}
       />
     </a>
   );
@@ -234,7 +320,8 @@ function ParcaSilButonu({
           await parcaSil(aracId, parcaId);
         });
       }}
-      className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-60"
+      className="shrink-0 rounded-md px-2 py-1 text-xs font-semibold disabled:opacity-60 transition hover:opacity-70"
+      style={{ color: "#ef4444" }}
     >
       Sil
     </button>
