@@ -31,11 +31,3 @@ export const UstaOlusturSemasi = z.object({
     .regex(/^[a-z0-9._-]+$/, "Sadece küçük harf, rakam, nokta ve tire kullanın."),
   sifre: SifreSemasi,
 });
-
-export const AracEkleSemasi = z.object({
-  plaka: z.string().trim().min(2, "Plaka boş olamaz.").toUpperCase(),
-  marka: z.string().trim().min(1, "Marka boş olamaz."),
-  model: z.string().trim().min(1, "Model boş olamaz."),
-  musteriAdi: z.string().trim().min(1, "Müşteri adı boş olamaz."),
-  kilometre: z.coerce.number().int().min(0, "Kilometre 0 veya daha büyük olmalı."),
-});
