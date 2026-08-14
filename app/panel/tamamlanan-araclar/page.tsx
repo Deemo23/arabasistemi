@@ -1,13 +1,9 @@
 import Link from "next/link";
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { tarihSaatYaz } from "@/lib/tarih";
+import TamamlananKart from "./tamamlanan-kart";
 
-const para = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 0,
-});
+// Brüt kâr = işçilik (iskonto düşülmüş) + parça satış toplamı
 
 export default async function TamamlananAraclarPage({
   searchParams,
@@ -33,34 +29,10 @@ export default async function TamamlananAraclarPage({
           number: true,
           quantity: true,
           sellPrice: true,
-          buyPrice: true,
-          brand: true,
-          stockItemId: true,
         },
       },
     },
   });
-
-  // Aktivite logları — tamamlanan araçlarla ilişkili
-  const aracIds = araclar.map((a) => a.id);
-  const loglar = aracIds.length > 0
-    ? await prisma.activityLog.findMany({
-        where: {
-          businessId: session.businessId,
-          entityId: { in: aracIds },
-          entity: "Vehicle",
-        },
-        orderBy: { createdAt: "desc" },
-      })
-    : [];
-
-  // Araç ID'sine göre gruplandırılmış loglar
-  const logMap = new Map<string, typeof loglar>();
-  for (const log of loglar) {
-    if (!log.entityId) continue;
-    if (!logMap.has(log.entityId)) logMap.set(log.entityId, []);
-    logMap.get(log.entityId)!.push(log);
-  }
 
   // Arama filtresi
   const aramaKelimesi = q.trim().toLocaleLowerCase("tr-TR");
@@ -123,145 +95,40 @@ export default async function TamamlananAraclarPage({
           {q ? "Aramanıza uygun tamamlanmış araç bulunamadı." : "Henüz tamamlanmış araç yok."}
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
           {filtrelenmis.map((arac) => {
+            const iscilikHam = Number(arac.labor ?? 0);
+            const iskonto = Number(arac.discount ?? 0);
+            // İskonto işçilikten düşülür
+            const iscilikNet = Math.max(0, iscilikHam - iskonto);
+            // Parça satış toplamı
             const parcaSatisi = arac.parts.reduce(
               (t, p) => t + Number(p.sellPrice ?? 0) * p.quantity, 0
             );
-            const parcaMaliyeti = arac.parts.reduce(
-              (t, p) => t + Number(p.buyPrice ?? 0) * p.quantity, 0
-            );
-            const iscilik = Number(arac.labor ?? 0);
-            const toplamFiyat = Number(arac.paidAmount ?? 0);
-            const iskonto = Number(arac.discount ?? 0);
-            const odenen = Number(arac.collectedAmount ?? 0);
-            const netTutar = Math.max(0, toplamFiyat - iskonto);
-            const kar = netTutar - parcaMaliyeti;
-            const ustAdi = arac.createdBy.role === "ADMIN" ? "Yönetici" : `${arac.createdBy.name} Usta`;
-            const aracLoglar = logMap.get(arac.id) ?? [];
+            // Brüt kâr = net işçilik + parça satış
+            const brutKar = iscilikNet + parcaSatisi;
 
             return (
-              <div
+              <TamamlananKart
                 key={arac.id}
-                className="rounded-2xl overflow-hidden shadow-sm"
-                style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
-              >
-                {/* ── Araç başlığı ──────────────────────────────── */}
-                <div className="flex flex-wrap items-start justify-between gap-3 p-4">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-base font-black" style={{ color: "var(--theme-text)" }}>
-                        {arac.plate}
-                      </h2>
-                      <span
-                        className="rounded-full px-2 py-0.5 text-[10px] font-black"
-                        style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
-                      >
-                        ✓ Tamamlandı
-                      </span>
-                    </div>
-                    <p className="text-sm" style={{ color: "var(--theme-muted)" }}>
-                      {arac.brand} {arac.model} · {arac.customerName}
-                    </p>
-                    <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
-                      {ustAdi} · Kayıt: {tarihSaatYaz(arac.createdAt.toISOString())}
-                    </p>
-                    {arac.paidAt && (
-                      <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
-                        Ödeme: {tarihSaatYaz(arac.paidAt.toISOString())}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Finansal özet */}
-                  <div className="flex flex-wrap gap-3 text-right">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>İşçilik</p>
-                      <p className="text-sm font-bold" style={{ color: "var(--theme-text)" }}>{para.format(iscilik)}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>Parça Satış</p>
-                      <p className="text-sm font-bold" style={{ color: "var(--theme-text)" }}>{para.format(parcaSatisi)}</p>
-                    </div>
-                    {iskonto > 0 && (
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>İskonto</p>
-                        <p className="text-sm font-bold" style={{ color: "var(--theme-text)" }}>-{para.format(iskonto)}</p>
-                      </div>
-                    )}
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>Alındı</p>
-                      <p className="text-sm font-black" style={{ color: "var(--theme-accent)" }}>{para.format(odenen)}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>Kâr</p>
-                      <p className="text-sm font-black" style={{ color: kar >= 0 ? "var(--theme-accent)" : "#ef4444" }}>{para.format(kar)}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── Parçalar ──────────────────────────────────── */}
-                {arac.parts.length > 0 && (
-                  <div
-                    className="px-4 pb-3"
-                    style={{ borderTop: "1px solid var(--theme-border)" }}
-                  >
-                    <p className="py-2 text-[11px] font-black uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>
-                      Kullanılan Parçalar ({arac.parts.length})
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {arac.parts.map((p) => (
-                        <div
-                          key={p.id}
-                          className="rounded-lg px-2.5 py-1.5 text-xs"
-                          style={{ background: "var(--theme-surface-soft)", border: "1px solid var(--theme-border)" }}
-                        >
-                          <span className="font-semibold" style={{ color: "var(--theme-text)" }}>{p.name}</span>
-                          {p.number && <span style={{ color: "var(--theme-muted)" }}> #{p.number}</span>}
-                          {p.quantity > 1 && <span style={{ color: "var(--theme-muted)" }}> ×{p.quantity}</span>}
-                          {p.sellPrice != null && (
-                            <span style={{ color: "var(--theme-accent)", marginLeft: 4 }}>
-                              {para.format(Number(p.sellPrice) * p.quantity)}
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* ── Aktivite logları ──────────────────────────── */}
-                {aracLoglar.length > 0 && (
-                  <div
-                    className="px-4 pb-4"
-                    style={{ borderTop: "1px solid var(--theme-border)" }}
-                  >
-                    <p className="py-2 text-[11px] font-black uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>
-                      İşlem Geçmişi ({aracLoglar.length})
-                    </p>
-                    <ul className="flex flex-col gap-1.5">
-                      {aracLoglar.map((log) => (
-                        <li key={log.id} className="flex items-start gap-2 text-xs">
-                          <span
-                            className="mt-0.5 shrink-0 rounded px-1.5 py-0.5 text-[9px] font-black uppercase"
-                            style={{ background: "var(--theme-accent-soft)", color: "var(--theme-accent)" }}
-                          >
-                            {log.action.replace(/_/g, " ")}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            {log.detail && (
-                              <p className="truncate" style={{ color: "var(--theme-muted)" }}>{log.detail}</p>
-                            )}
-                            <p className="text-[10px]" style={{ color: "var(--theme-muted)" }}>
-                              {log.userName ?? "Sistem"} · {tarihSaatYaz(log.createdAt.toISOString())}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
+                id={arac.id}
+                plate={arac.plate}
+                brand={arac.brand}
+                model={arac.model}
+                customerName={arac.customerName}
+                ustAdi={arac.createdBy.role === "ADMIN" ? "Yönetici" : `${arac.createdBy.name} Usta`}
+                kayitTarihi={arac.createdAt.toISOString()}
+                odemeTarihi={arac.paidAt?.toISOString() ?? null}
+                iscilik={iscilikNet}
+                brutKar={brutKar}
+                parts={arac.parts.map((p) => ({
+                  id: p.id,
+                  name: p.name,
+                  number: p.number,
+                  quantity: p.quantity,
+                  sellPrice: p.sellPrice != null ? Number(p.sellPrice) : null,
+                }))}
+              />
             );
           })}
         </div>

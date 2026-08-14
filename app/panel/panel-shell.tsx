@@ -9,12 +9,14 @@ type PanelShellProps = {
   children: React.ReactNode;
   kullaniciAdi: string;
   isYonetici: boolean;
+  dusukStokSayisi?: number;
 };
 
 export default function PanelShell({
   children,
   kullaniciAdi,
   isYonetici,
+  dusukStokSayisi = 0,
 }: PanelShellProps) {
   const pathname = usePathname();
   const themeClass = temaSinifiBul(pathname, isYonetici);
@@ -59,7 +61,19 @@ export default function PanelShell({
               <MenuGroup title="Stok">
                 <MenuLink href="/panel/stok" pathname={pathname}>Stok Listesi</MenuLink>
                 <MenuLink href="/panel/stok-alim" pathname={pathname}>Stok Alımı</MenuLink>
-                <MenuLink href="/panel/uyarilar" pathname={pathname}>Uyarılar</MenuLink>
+                <MenuLink href="/panel/uyarilar" pathname={pathname}>
+                  <span className="flex items-center justify-between w-full">
+                    Uyarılar
+                    {dusukStokSayisi > 0 && (
+                      <span
+                        className="ml-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-black"
+                        style={{ background: "#ef4444", color: "#fff" }}
+                      >
+                        {dusukStokSayisi}
+                      </span>
+                    )}
+                  </span>
+                </MenuLink>
               </MenuGroup>
               <MenuGroup title="Finans">
                 <MenuLink href="/panel/ciro" pathname={pathname}>Cari Ekstre</MenuLink>
@@ -144,7 +158,19 @@ export default function PanelShell({
                 <MenuLink href="/panel/tamamlanan-araclar" pathname={pathname}>Tamamlanan</MenuLink>
                 <MenuLink href="/panel/stok" pathname={pathname}>Stok</MenuLink>
                 <MenuLink href="/panel/stok-alim" pathname={pathname}>Alım</MenuLink>
-                <MenuLink href="/panel/uyarilar" pathname={pathname}>Uyarılar</MenuLink>
+                <MenuLink href="/panel/uyarilar" pathname={pathname}>
+                  <span className="flex items-center justify-between w-full">
+                    Uyarılar
+                    {dusukStokSayisi > 0 && (
+                      <span
+                        className="ml-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-black"
+                        style={{ background: "#ef4444", color: "#fff" }}
+                      >
+                        {dusukStokSayisi}
+                      </span>
+                    )}
+                  </span>
+                </MenuLink>
                 <MenuLink href="/panel/ciro" pathname={pathname}>Cari Ekstre</MenuLink>
                 <MenuLink href="/panel/ustalar" pathname={pathname}>Ustalar</MenuLink>
                 <MenuLink href="/panel/tedarikciler" pathname={pathname}>Tedarikçiler</MenuLink>

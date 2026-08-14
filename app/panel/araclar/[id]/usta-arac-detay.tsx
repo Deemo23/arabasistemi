@@ -6,6 +6,7 @@ import { aracGuncelle, aracBitir, aracSil } from "@/app/actions/araclar";
 import { guvenliParcaFotoUrl } from "@/lib/parca-yukleme";
 import { ParcaListesi } from "./arac-detay-form";
 import ParcaEkleForm from "./parca-ekle-form";
+import { formatPlaka } from "@/lib/plaka-format";
 
 type Stok = {
   id: string;
@@ -219,20 +220,32 @@ function UstaDuzenleForm({
 }) {
   const action = aracGuncelle.bind(null, arac.id);
   const [state, formAction, beklemede] = useActionState(action, undefined);
+  const [plaka, setPlaka] = useState(arac.plate);
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Alan id="plate" label="Plaka" defaultValue={arac.plate} />
+        {/* Plaka — otomatik formatlı */}
+        <div className="flex flex-col gap-1">
+          <label htmlFor="usta-plate" className="text-xs font-semibold text-zinc-600">Plaka</label>
+          <input
+            id="usta-plate"
+            name="plate"
+            type="text"
+            required
+            autoComplete="off"
+            value={plaka}
+            onChange={(e) => setPlaka(formatPlaka(e.target.value))}
+            maxLength={12}
+            className={`${INP} font-mono tracking-widest uppercase`}
+          />
+        </div>
+
         <Alan id="customerName" label="Müşteri" defaultValue={arac.customerName} />
         <Alan id="brand" label="Marka" defaultValue={arac.brand} />
         <Alan id="model" label="Model" defaultValue={arac.model} />
-        <Alan
-          id="mileage"
-          label="Kilometre"
-          defaultValue={String(arac.mileage)}
-          type="number"
-        />
+
+        <Alan id="mileage" label="Kilometre" defaultValue={String(arac.mileage)} type="number" />
       </div>
 
       {state?.hata && (

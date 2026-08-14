@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { aracGuncelle, aracSil, aracBitir } from "@/app/actions/araclar";
 import ParcaEkleForm from "./parca-ekle-form";
 import { tarihSaatYaz } from "@/lib/tarih";
+import { formatPlaka } from "@/lib/plaka-format";
 
 type Stok = {
   id: string;
@@ -219,13 +220,14 @@ function AdminDuzenleForm({
   const action = aracGuncelle.bind(null, arac.id);
   const [state, formAction, beklemede] = useActionState(action, undefined);
   const [silBeklemede, startSilTransition] = useTransition();
+  const [plaka, setPlaka] = useState(arac.plate);
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
       {/* Usta seçimi */}
       {ustalar.length > 0 && (
         <div className="flex flex-col gap-1">
-          <label htmlFor="ad-mechanicId" className="text-xs font-semibold text-zinc-600">
+          <label htmlFor="ad-mechanicId" className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
             Sorumlu usta
           </label>
           <select
@@ -248,17 +250,27 @@ function AdminDuzenleForm({
       <input type="hidden" name="status" value={arac.status} />
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Alan id="ad-plate" name="plate" label="Plaka" defaultValue={arac.plate} />
+        {/* Plaka — otomatik formatlı */}
+        <div className="flex flex-col gap-1">
+          <label htmlFor="ad-plate" className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>Plaka</label>
+          <input
+            id="ad-plate"
+            name="plate"
+            type="text"
+            required
+            autoComplete="off"
+            value={plaka}
+            onChange={(e) => setPlaka(formatPlaka(e.target.value))}
+            maxLength={12}
+            className={`${INP} font-mono tracking-widest uppercase`}
+          />
+        </div>
+
         <Alan id="ad-customerName" name="customerName" label="Müşteri" defaultValue={arac.customerName} />
         <Alan id="ad-brand" name="brand" label="Marka" defaultValue={arac.brand} />
         <Alan id="ad-model" name="model" label="Model" defaultValue={arac.model} />
-        <Alan
-          id="ad-mileage"
-          name="mileage"
-          label="Kilometre"
-          defaultValue={String(arac.mileage)}
-          type="number"
-        />
+
+        <Alan id="ad-mileage" name="mileage" label="Kilometre" defaultValue={String(arac.mileage)} type="number" />
       </div>
 
       {state?.hata && (

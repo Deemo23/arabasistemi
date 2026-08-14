@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { aracEkle } from "@/app/actions/araclar";
+import { formatPlaka } from "@/lib/plaka-format";
 
 export default function AracEkleForm({
   kullaniciRolu,
@@ -11,6 +12,7 @@ export default function AracEkleForm({
   ustalar: { id: string; name: string; email: string }[];
 }) {
   const [state, formAction, beklemede] = useActionState(aracEkle, undefined);
+  const [plaka, setPlaka] = useState("");
 
   const inp = "rounded-xl px-4 py-3 text-lg outline-none w-full transition-colors";
   const inpStyle = {
@@ -19,6 +21,12 @@ export default function AracEkleForm({
     color: "var(--theme-text)",
   } as React.CSSProperties;
   const labelStyle = { color: "var(--theme-text)" } as React.CSSProperties;
+
+  function handlePlaka(e: React.ChangeEvent<HTMLInputElement>) {
+    const formatted = formatPlaka(e.target.value);
+    setPlaka(formatted);
+  }
+
 
   return (
     <form action={formAction} className="flex flex-col gap-5">
@@ -50,6 +58,7 @@ export default function AracEkleForm({
       )}
 
       <div className="grid gap-5 sm:grid-cols-2">
+        {/* Plaka */}
         <div className="flex flex-col gap-2">
           <label htmlFor="plate" className="text-base font-semibold" style={labelStyle}>
             Plaka
@@ -60,12 +69,17 @@ export default function AracEkleForm({
             type="text"
             required
             autoFocus
+            autoComplete="off"
             placeholder="34 ABC 123"
-            className={`${inp} uppercase`}
+            value={plaka}
+            onChange={handlePlaka}
+            maxLength={12}
+            className={`${inp} font-mono tracking-widest uppercase`}
             style={inpStyle}
           />
         </div>
 
+        {/* Müşteri */}
         <div className="flex flex-col gap-2">
           <label htmlFor="customerName" className="text-base font-semibold" style={labelStyle}>
             Müşteri Adı
@@ -81,6 +95,7 @@ export default function AracEkleForm({
           />
         </div>
 
+        {/* Marka */}
         <div className="flex flex-col gap-2">
           <label htmlFor="brand" className="text-base font-semibold" style={labelStyle}>
             Marka
@@ -96,6 +111,7 @@ export default function AracEkleForm({
           />
         </div>
 
+        {/* Model */}
         <div className="flex flex-col gap-2">
           <label htmlFor="model" className="text-base font-semibold" style={labelStyle}>
             Model
@@ -111,6 +127,7 @@ export default function AracEkleForm({
           />
         </div>
 
+        {/* Kilometre */}
         <div className="flex flex-col gap-2">
           <label htmlFor="mileage" className="text-base font-semibold" style={labelStyle}>
             Kilometre
