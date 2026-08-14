@@ -28,6 +28,7 @@ export async function ustaEkle(
 
   const mevcutKullanici = await prisma.user.findUnique({
     where: { email: kullaniciAdi },
+    select: { id: true },
   });
 
   if (mevcutKullanici) {
@@ -44,6 +45,7 @@ export async function ustaEkle(
       role: "MECHANIC",
       businessId: session.businessId,
     },
+    select: { id: true },
   });
 
   revalidatePath("/panel/ustalar");
@@ -55,6 +57,7 @@ export async function ustaSil(kullaniciId: string) {
 
   const usta = await prisma.user.findFirst({
     where: { id: kullaniciId, businessId: session.businessId, role: "MECHANIC" },
+    select: { id: true },
   });
 
   if (!usta) {
