@@ -3,11 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { getOptionalSession } from "@/lib/dal";
 import { guvenlikLogKaydet } from "@/lib/activity-log";
+import { prisma } from "@/lib/prisma";
 import {
   PARCA_YUKLEME_UST_LIMITI,
   parcaDosyaYolu,
   parcaFotoUrl,
-  parcaYuklemeKlasoru,
+  parcaIsletmeKlasoru,
   resimTurunuIceriktenBul,
 } from "@/lib/parca-yukleme";
 
@@ -67,14 +68,23 @@ export async function POST(req: NextRequest) {
   }
 
   const dosyaAdi = `${randomUUID()}.${uzanti}`;
-  const hedef = parcaDosyaYolu(dosyaAdi);
-  if (!hedef) {
+  const isletmeKlasor = parcaIsletmeKlasoru(session.businessId);
+  const hedef = parcaDosyaYolu(dosyaAdi, session.businessId);
+  if (!isletmeKlasor || !hedef) {
     await uploadReddiLogla(session, "Geçersiz hedef dosya adı üretildi");
     return NextResponse.json({ hata: "Geçersiz dosya." }, { status: 400 });
   }
 
-  await mkdir(parcaYuklemeKlasoru(), { recursive: true });
+  await mkdir(isletmeKlasor, { recursive: true });
   await writeFile(hedef, buffer);
+
+  await prisma.partUpload.create({
+    data: {
+      fileName: dosyaAdi,
+      businessId: session.businessId,
+      uploadedBy: session.userId,
+    },
+  });
 
   return NextResponse.json({ url: parcaFotoUrl(dosyaAdi) });
 }

@@ -36,6 +36,7 @@ model Business {
   stockPurchases StockPurchase[]
   suppliers      Supplier[]
   activityLogs   ActivityLog[]
+  partUploads    PartUpload[]
 }
 
 model ActivityLog {
@@ -55,6 +56,20 @@ model ActivityLog {
   @@index([businessId])
   @@index([entity])
   @@index([createdAt])
+}
+
+/** Parça fotoğrafı yükleme kaydı — GET'te işletme kapsamı için */
+model PartUpload {
+  id         String   @id @default(cuid())
+  fileName   String   @unique
+  businessId String
+  uploadedBy String?
+  createdAt  DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@index([businessId])
+  @@index([fileName, businessId])
 }
 
 model Supplier {
