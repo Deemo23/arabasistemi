@@ -2,7 +2,6 @@
 
 import * as z from "zod";
 import bcrypt from "bcryptjs";
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { createSession, deleteSession } from "@/lib/session";
@@ -16,6 +15,7 @@ import {
 } from "@/lib/login-rate-limit";
 import { SifreSemasi } from "@/lib/validations";
 import { guvenlikLogKaydet } from "@/lib/activity-log";
+import { istemciIp } from "@/lib/istemci-ip";
 
 const GirisFormSchema = z.object({
   email: z.string().trim().min(1, { error: "Kullanıcı adını yazın." }),
@@ -29,15 +29,6 @@ export type GirisFormState =
   | undefined;
 
 const HATA_GIRIS = "Kullanıcı adı veya şifre hatalı.";
-
-async function istemciIp() {
-  const h = await headers();
-  const forwarded = h.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
-  }
-  return h.get("x-real-ip")?.trim() || "unknown";
-}
 
 async function basarisizGirisGuvenlikLogu(opts: {
   email: string;
@@ -79,7 +70,7 @@ export async function girisYap(
   const ip = await istemciIp();
   const anahtar = girisRateLimitAnahtari(ip, email);
 
-  if (girisKilitliMi(anahtar)) {
+  if (await girisKilitliMi(anahtar)) {
     void basarisizGirisGuvenlikLogu({
       email,
       ip,
@@ -100,7 +91,7 @@ export async function girisYap(
   );
 
   if (!kullanici || !sifreDogruMu) {
-    basarisizGirisKaydet(anahtar);
+    await basarisizGirisKaydet(anahtar);
     if (kullanici) {
       void guvenlikLogKaydet({
         businessId: kullanici.businessId,
@@ -115,7 +106,7 @@ export async function girisYap(
     return { hata: HATA_GIRIS };
   }
 
-  girisDenemeleriniSifirla(anahtar);
+  await girisDenemeleriniSifirla(anahtar);
 
   await createSession({
     userId: kullanici.id,

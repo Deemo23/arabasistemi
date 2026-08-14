@@ -52,7 +52,10 @@ export async function ustaEkle(
 
   const { name, email, password } = dogrulanmis.data;
 
-  const mevcutKullanici = await prisma.user.findUnique({ where: { email } });
+  const mevcutKullanici = await prisma.user.findUnique({
+    where: { email },
+    select: { id: true },
+  });
   if (mevcutKullanici) {
     return { hata: "Bu kullanıcı adı zaten kullanılıyor." };
   }
@@ -67,6 +70,7 @@ export async function ustaEkle(
       role: "MECHANIC",
       businessId: yonetici.businessId,
     },
+    select: { id: true },
   });
 
   await logKaydet({
@@ -150,6 +154,7 @@ export async function ustaGuncelle(
 
   const usta = await prisma.user.findFirst({
     where: { id: ustaId, businessId: yonetici.businessId, role: "MECHANIC" },
+    select: { id: true },
   });
 
   if (!usta) {
@@ -158,6 +163,7 @@ export async function ustaGuncelle(
 
   const ayniKullaniciAdi = await prisma.user.findFirst({
     where: { email, NOT: { id: ustaId } },
+    select: { id: true },
   });
 
   if (ayniKullaniciAdi) {

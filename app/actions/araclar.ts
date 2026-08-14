@@ -165,7 +165,7 @@ export async function aracGuncelle(
   _state: AracGuncelleFormState,
   formData: FormData
 ): Promise<AracGuncelleFormState> {
-  const { session } = await aracVeYetkiKontrol(aracId);
+  const { session, arac } = await aracVeYetkiKontrol(aracId);
 
   if (session.role === "MECHANIC") {
     const dogrulanmis = UstaAracGuncelleSchema.safeParse({
@@ -246,6 +246,10 @@ export async function aracGuncelle(
     return { hata: "Aracı bağlamak için bir usta seçin." };
   }
 
+  if (status === "CLOSED" && !aracOdemeTamamMi(arac)) {
+    return { hata: "Ödeme tamamlanmadan araç teslim edildi yapılamaz." };
+  }
+
   await prisma.vehicle.update({
     where: { id: aracId },
     data: {
@@ -279,16 +283,26 @@ export async function aracGuncelle(
 }
 
 export async function aracDurumAyarla(aracId: string, status: string) {
-  await aracVeYetkiKontrol(aracId);
+  const { session, arac } = await aracVeYetkiKontrol(aracId);
 
-  const izinli = ["OPEN", "WAITING_PARTS", "IN_REPAIR", "READY", "CLOSED"];
-  if (!izinli.includes(status)) {
+  if (session.role !== "ADMIN") {
+    throw new Error("Yalnızca yönetici araç durumunu ayarlayabilir.");
+  }
+
+  const izinli = ["OPEN", "WAITING_PARTS", "IN_REPAIR", "READY", "CLOSED"] as const;
+  if (!izinli.includes(status as (typeof izinli)[number])) {
     throw new Error("Geçersiz durum.");
+  }
+
+  if (status === "CLOSED" && !aracOdemeTamamMi(arac)) {
+    throw new Error("Ödeme tamamlanmadan araç teslim edildi yapılamaz.");
   }
 
   await prisma.vehicle.update({
     where: { id: aracId },
-    data: { status: status as "OPEN" | "WAITING_PARTS" | "IN_REPAIR" | "READY" | "CLOSED" },
+    data: {
+      status: status as (typeof izinli)[number],
+    },
   });
 
   revalidatePath(`/panel/araclar/${aracId}`);
@@ -454,10 +468,19 @@ export async function aracBitir(aracId: string) {
 }
 
 export async function aracDurumDegistir(aracId: string) {
-  const { arac } = await aracVeYetkiKontrol(aracId);
+  const { session, arac } = await aracVeYetkiKontrol(aracId);
   const siralama = ["OPEN", "WAITING_PARTS", "IN_REPAIR", "READY", "CLOSED"] as const;
   const index = siralama.indexOf(arac.status as (typeof siralama)[number]);
   const sonraki = siralama[Math.min(index + 1, siralama.length - 1)];
+
+  if (sonraki === "CLOSED") {
+    if (session.role !== "ADMIN") {
+      throw new Error("Yalnızca yönetici aracı teslim edildi yapabilir.");
+    }
+    if (!aracOdemeTamamMi(arac)) {
+      throw new Error("Ödeme tamamlanmadan araç teslim edildi yapılamaz.");
+    }
+  }
 
   await prisma.vehicle.update({
     where: { id: aracId },
@@ -709,13 +732,21 @@ export async function parcaEkle(
   return undefined;
 }
 
-/** Stoktan çekilmemiş parçanın satış fiyatını güncelle */
+/** Stoktan çekilmemiş parçanın satış fiyatını güncelle — yalnızca yönetici */
 export async function parcaFiyatGuncelle(
   aracId: string,
   parcaId: string,
   sellPrice: number
 ): Promise<{ hata?: string }> {
   const { session } = await aracVeYetkiKontrol(aracId);
+
+  if (session.role !== "ADMIN") {
+    return { hata: "Yalnızca yönetici parça fiyatı güncelleyebilir." };
+  }
+
+  if (!Number.isFinite(sellPrice) || sellPrice < 0) {
+    return { hata: "Geçerli bir tutar girin." };
+  }
 
   const parca = await prisma.part.findFirst({
     where: { id: parcaId, vehicleId: aracId, stockItemId: null },
@@ -831,6 +862,21 @@ async function stokSatirindanDus(
   if (dusum.count !== 1) {
     throw new StokYokError();
   }
+}
+
+/** Teslim (CLOSED) için ödeme tamamlanmış olmalı — odemeKaydet ile aynı mantık. */
+function aracOdemeTamamMi(arac: {
+  paidAt: Date | null;
+  paidAmount: unknown;
+  discount: unknown;
+  collectedAmount: unknown;
+}) {
+  if (arac.paidAt) return true;
+  const alınacak = Number(arac.paidAmount ?? 0);
+  if (!(alınacak > 0)) return false;
+  const iskonto = Number(arac.discount ?? 0);
+  const odenen = Number(arac.collectedAmount ?? 0);
+  return odenen >= Math.max(0, alınacak - iskonto);
 }
 
 function paraDegerineCevir(deger: string | undefined) {
