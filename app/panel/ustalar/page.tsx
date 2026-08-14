@@ -16,7 +16,13 @@ export default async function UstalarSayfasi({
   const ustalar = await prisma.user.findMany({
     where: { businessId: session.businessId, role: "MECHANIC" },
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { vehicles: true } } },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
+      _count: { select: { vehicles: true } },
+    },
   });
   const filtreliUstalar = ustalar.filter((usta) =>
     [usta.name, usta.email]

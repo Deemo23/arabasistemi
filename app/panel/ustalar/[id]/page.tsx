@@ -14,7 +14,11 @@ export default async function UstaDetayPage({
 
   const usta = await prisma.user.findFirst({
     where: { id, businessId: session.businessId, role: "MECHANIC" },
-    include: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      createdAt: true,
       vehicles: {
         orderBy: { createdAt: "desc" },
         select: {
