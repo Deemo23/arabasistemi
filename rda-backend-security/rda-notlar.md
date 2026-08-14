@@ -4,7 +4,7 @@ password hash sorguda gelme açığını @rda-backend-security/backend-security.
 
 #####git push örneği
 
-git checkout -b password-hash-fix
+git checkout -b login-time-fix
 git add .
-git commit -m “Password hashinin sorguda gereksiz yere gelmesi düzeltildi.”
-git push -u password-hash-fix
+git commit -m “Login sırasında kullanıcı adının sızdırılmasına neden olabilecek süre sorunu çözüldü.”
+git push -u origin login-time-fix

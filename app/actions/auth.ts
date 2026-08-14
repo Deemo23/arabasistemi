@@ -80,7 +80,7 @@ export async function girisYap(
   const anahtar = girisRateLimitAnahtari(ip, email);
 
   if (girisKilitliMi(anahtar)) {
-    await basarisizGirisGuvenlikLogu({
+    void basarisizGirisGuvenlikLogu({
       email,
       ip,
       action: "GIRIS_KILITLI",
@@ -93,6 +93,7 @@ export async function girisYap(
     where: { email },
   });
 
+  // Kullanıcı yoksa da dummy hash ile compare — zamanlama hizası
   const sifreDogruMu = await bcrypt.compare(
     password,
     kullanici?.password ?? DUMMY_PASSWORD_HASH
@@ -101,7 +102,7 @@ export async function girisYap(
   if (!kullanici || !sifreDogruMu) {
     basarisizGirisKaydet(anahtar);
     if (kullanici) {
-      await guvenlikLogKaydet({
+      void guvenlikLogKaydet({
         businessId: kullanici.businessId,
         userId: kullanici.id,
         userName: kullanici.name,
