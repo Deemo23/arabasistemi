@@ -218,3 +218,13 @@ model StockPurchase {
   @@index([supplierId])
   @@index([purchasedAt])
 }
+
+/** Giriş brute-force sayacı — process belleği yerine Postgres */
+model LoginRateLimit {
+  id               String    @id @default(cuid())
+  anahtar          String    @unique
+  sayac            Int       @default(0)
+  pencereBaslangic DateTime
+  kilitBitis       DateTime?
+  updatedAt        DateTime  @updatedAt
+}
