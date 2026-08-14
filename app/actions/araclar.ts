@@ -709,13 +709,21 @@ export async function parcaEkle(
   return undefined;
 }
 
-/** Stoktan çekilmemiş parçanın satış fiyatını güncelle */
+/** Stoktan çekilmemiş parçanın satış fiyatını güncelle — yalnızca yönetici */
 export async function parcaFiyatGuncelle(
   aracId: string,
   parcaId: string,
   sellPrice: number
 ): Promise<{ hata?: string }> {
   const { session } = await aracVeYetkiKontrol(aracId);
+
+  if (session.role !== "ADMIN") {
+    return { hata: "Yalnızca yönetici parça fiyatı güncelleyebilir." };
+  }
+
+  if (!Number.isFinite(sellPrice) || sellPrice < 0) {
+    return { hata: "Geçerli bir tutar girin." };
+  }
 
   const parca = await prisma.part.findFirst({
     where: { id: parcaId, vehicleId: aracId, stockItemId: null },

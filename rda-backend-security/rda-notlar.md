@@ -8,3 +8,10 @@ git checkout -b login-time-fix
 git add .
 git commit -m “Login sırasında kullanıcı adının sızdırılmasına neden olabilecek süre sorunu çözüldü.”
 git push -u origin login-time-fix
+
+#### git pull örneği
+git checkout main
+git pull origin main
+npm install
+npx prisma migrate deploy
+npx prisma generate
