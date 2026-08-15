@@ -77,6 +77,7 @@ export default function PanelShell({
               </MenuGroup>
               <MenuGroup title="Finans">
                 <MenuLink href="/panel/ciro" pathname={pathname}>Cari Ekstre</MenuLink>
+                <MenuLink href="/panel/faturalar" pathname={pathname}>Faturalar</MenuLink>
               </MenuGroup>
               <MenuGroup title="Kayıt">
                 <MenuLink href="/panel/ustalar" pathname={pathname}>Ustalar</MenuLink>
@@ -172,6 +173,7 @@ export default function PanelShell({
                   </span>
                 </MenuLink>
                 <MenuLink href="/panel/ciro" pathname={pathname}>Cari Ekstre</MenuLink>
+                <MenuLink href="/panel/faturalar" pathname={pathname}>Faturalar</MenuLink>
                 <MenuLink href="/panel/ustalar" pathname={pathname}>Ustalar</MenuLink>
                 <MenuLink href="/panel/tedarikciler" pathname={pathname}>Tedarikçiler</MenuLink>
                 <MenuLink href="/panel/gecmis" pathname={pathname}>Geçmiş</MenuLink>

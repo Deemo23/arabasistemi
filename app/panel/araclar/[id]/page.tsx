@@ -163,7 +163,7 @@ export default async function AracDetayPage({
         }))}
         tedarikciler={tedarikciler}
         asamaRozet={asamaRozet}
-        gizle={asamaTamamlandi}
+        gizle={asamaOdeme || asamaTamamlandi}
         duzenleGizle={false}
       />
 

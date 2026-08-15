@@ -46,7 +46,7 @@ function tarihYaz(iso: string) {
     .padStart(2, "0")}.${d.getFullYear()}`;
 }
 
-export default function CiroDashboard({ araclar }: { araclar: Arac[] }) {
+export default function CiroDashboard({ araclar, toplamGider }: { araclar: Arac[]; toplamGider: number }) {
   const bugun = new Date();
   const buAyBaslangic = new Date(bugun.getFullYear(), bugun.getMonth(), 1)
     .toISOString()
@@ -54,7 +54,6 @@ export default function CiroDashboard({ araclar }: { araclar: Arac[] }) {
 
   const [donemBaslangic, setDonemBaslangic] = useState(buAyBaslangic);
   const [donemBitis, setDonemBitis] = useState("");
-  const [giderInput, setGiderInput] = useState("");
 
   const bas = donemBaslangic ? new Date(donemBaslangic) : null;
   const bit = donemBitis ? new Date(donemBitis + "T23:59:59") : null;
@@ -70,7 +69,7 @@ export default function CiroDashboard({ araclar }: { araclar: Arac[] }) {
     [filtreliAraclar]
   );
 
-  const gider = giderInput ? parseFloat(giderInput.replace(",", ".")) || 0 : 0;
+  const gider = toplamGider;
   const netKar = brutKar - gider;
 
   const hizliDonem = (ay: number) => {
@@ -168,21 +167,11 @@ export default function CiroDashboard({ araclar }: { araclar: Arac[] }) {
           <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>
             Gider
           </p>
-          <input
-            type="text"
-            inputMode="decimal"
-            placeholder="0"
-            value={giderInput}
-            onChange={(e) => setGiderInput(e.target.value.replace(/[^0-9.,]/g, ""))}
-            className="w-full rounded-lg px-3 py-2 text-2xl font-black outline-none"
-            style={{
-              background: "var(--theme-surface-soft)",
-              border: "1px solid var(--theme-border)",
-              color: "#ef4444",
-            }}
-          />
+          <p className="text-3xl font-black" style={{ color: "#ef4444" }}>
+            {para.format(gider)}
+          </p>
           <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
-            Fatura ve diğer giderler
+            Kayıtlı faturalar toplamı
           </p>
         </div>
 

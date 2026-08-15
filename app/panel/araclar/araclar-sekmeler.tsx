@@ -54,21 +54,35 @@ export default function AraclarSekmeler({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [arama, setArama] = useState(aramaBaslangic);
+  // Ödeme filtresi: null = hepsi, "kismi" = kısmen ödenmiş, "odenmemis" = hiç ödeme yok
+  const [odemeFiltre, setOdemeFiltre] = useState<"kismi" | "odenmemis" | null>(null);
 
   const listeler: Record<Sekme, Arac[]> = { beklemede, fiyatlandirma, odeme };
 
   const aktifListe = useMemo(() => {
-    const liste = listeler[aktifSekme];
+    let liste = listeler[aktifSekme];
     const q = arama.trim().toLocaleLowerCase("tr-TR");
-    if (!q) return liste;
-    return liste.filter((a) =>
-      [a.plate, a.brand, a.model, a.customerName, a.ustAdi]
-        .join(" ")
-        .toLocaleLowerCase("tr-TR")
-        .includes(q)
-    );
+    if (q) {
+      liste = liste.filter((a) =>
+        [a.plate, a.brand, a.model, a.customerName, a.ustAdi]
+          .join(" ")
+          .toLocaleLowerCase("tr-TR")
+          .includes(q)
+      );
+    }
+    // Ödeme sekmesinde ekstra filtre
+    if (aktifSekme === "odeme" && odemeFiltre) {
+      liste = liste.filter((a) => {
+        const netTutar = Math.max(0, (a.paidAmount ?? 0) - (a.discount ?? 0));
+        const toplanan = a.collectedAmount ?? 0;
+        if (odemeFiltre === "kismi") return toplanan > 0 && toplanan < netTutar;
+        if (odemeFiltre === "odenmemis") return toplanan === 0;
+        return true;
+      });
+    }
+    return liste;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [aktifSekme, arama, beklemede, fiyatlandirma, odeme]);
+  }, [aktifSekme, arama, beklemede, fiyatlandirma, odeme, odemeFiltre]);
 
   function sekmeyiDegistir(sekme: Sekme) {
     const params = new URLSearchParams(searchParams.toString());
@@ -126,20 +140,50 @@ export default function AraclarSekmeler({
 
         {/* ── Arama ──────────────────────────────────────────────── */}
         <div
-          className="px-3 py-2"
+          className="flex flex-wrap items-center gap-2 px-3 py-2"
           style={{ borderBottom: "1px solid var(--theme-border)" }}
         >
           <input
             value={arama}
             onChange={(e) => setArama(e.target.value)}
             placeholder="Plaka, müşteri, marka veya usta ara..."
-            className="w-full rounded-xl px-3 py-2 text-sm outline-none"
+            className="min-w-0 flex-1 rounded-xl px-3 py-2 text-sm outline-none"
             style={{
               border: "1px solid var(--theme-border)",
               background: "var(--theme-surface-soft)",
               color: "var(--theme-text)",
             }}
           />
+
+          {/* Ödeme sekmesine özel filtre butonları */}
+          {aktifSekme === "odeme" && (
+            <>
+              <button
+                type="button"
+                onClick={() => setOdemeFiltre(odemeFiltre === "kismi" ? null : "kismi")}
+                className="shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition hover:opacity-80"
+                style={
+                  odemeFiltre === "kismi"
+                    ? { background: "#ef4444", color: "#fff", border: "1px solid #ef4444" }
+                    : { background: "var(--theme-surface-soft)", color: "var(--theme-muted)", border: "1px solid var(--theme-border)" }
+                }
+              >
+                Kısmen Ödenmiş
+              </button>
+              <button
+                type="button"
+                onClick={() => setOdemeFiltre(odemeFiltre === "odenmemis" ? null : "odenmemis")}
+                className="shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition hover:opacity-80"
+                style={
+                  odemeFiltre === "odenmemis"
+                    ? { background: "var(--theme-accent)", color: "#0d0d0d", border: "1px solid var(--theme-accent)" }
+                    : { background: "var(--theme-surface-soft)", color: "var(--theme-muted)", border: "1px solid var(--theme-border)" }
+                }
+              >
+                Ödenmemiş
+              </button>
+            </>
+          )}
         </div>
 
         {/* ── Liste ──────────────────────────────────────────────── */}

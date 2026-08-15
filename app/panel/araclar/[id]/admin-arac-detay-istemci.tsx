@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { aracGuncelle, aracSil, aracBitir } from "@/app/actions/araclar";
+import { aracGuncelle, aracSil, aracBitir, araciBeklemeyeAl, araciOdemeyeGeriAl } from "@/app/actions/araclar";
 import ParcaEkleForm from "./parca-ekle-form";
 import { tarihSaatYaz } from "@/lib/tarih";
 import { formatPlaka } from "@/lib/plaka-format";
@@ -220,6 +220,7 @@ function AdminDuzenleForm({
   const action = aracGuncelle.bind(null, arac.id);
   const [state, formAction, beklemede] = useActionState(action, undefined);
   const [silBeklemede, startSilTransition] = useTransition();
+  const [geriBeklemede, startGeriTransition] = useTransition();
   const [plaka, setPlaka] = useState(arac.plate);
 
   return (
@@ -299,6 +300,42 @@ function AdminDuzenleForm({
         >
           Kapat
         </button>
+
+        {/* Geri al butonları — aşamaya göre */}
+        {arac.pricedAt && !arac.paidAt && (
+          <button
+            type="button"
+            disabled={geriBeklemede}
+            onClick={() => {
+              if (!window.confirm("Bu araç fiyatlandırmadan Beklemede'ye geri alınacak. Fiyat, işçilik ve ödeme verileri sıfırlanır. Devam edilsin mi?"))
+                return;
+              startGeriTransition(async () => {
+                await araciBeklemeyeAl(arac.id);
+              });
+            }}
+            className="rounded-lg px-3 py-2 text-sm font-semibold transition hover:opacity-80 disabled:opacity-60"
+            style={{ border: "1px solid var(--theme-accent)", color: "var(--theme-accent)", background: "transparent" }}
+          >
+            {geriBeklemede ? "..." : "← Beklemede'ye Al"}
+          </button>
+        )}
+        {arac.paidAt && (
+          <button
+            type="button"
+            disabled={geriBeklemede}
+            onClick={() => {
+              if (!window.confirm("Bu araç ödemeden Fiyatlandırma'ya geri alınacak. Ödeme verileri sıfırlanır. Devam edilsin mi?"))
+                return;
+              startGeriTransition(async () => {
+                await araciOdemeyeGeriAl(arac.id);
+              });
+            }}
+            className="rounded-lg px-3 py-2 text-sm font-semibold transition hover:opacity-80 disabled:opacity-60"
+            style={{ border: "1px solid var(--theme-accent)", color: "var(--theme-accent)", background: "transparent" }}
+          >
+            {geriBeklemede ? "..." : "← Fiyatlandırmaya Al"}
+          </button>
+        )}
 
         {/* Aracı Sil — sağa yaslanmış */}
         <button

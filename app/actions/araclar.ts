@@ -907,3 +907,73 @@ async function adminIcinUstaIdBul(businessId: string, mechanicId?: string) {
   return usta.id;
 }
 
+/** Fiyatlandırma → Beklemede: pricedAt, paidAmount, labor, price sıfırlanır */
+export async function araciBeklemeyeAl(aracId: string) {
+  const { session, arac } = await aracVeYetkiKontrol(aracId);
+
+  if (session.role !== "ADMIN") {
+    throw new Error("Yalnızca yönetici aşama geri alabilir.");
+  }
+
+  await prisma.vehicle.update({
+    where: { id: aracId },
+    data: {
+      pricedAt: null,
+      paidAmount: null,
+      labor: null,
+      price: null,
+      finishedAt: null,
+      status: "OPEN",
+    },
+  });
+
+  await logKaydet({
+    businessId: session.businessId,
+    userId: session.userId,
+    userName: session.name,
+    action: "ARAC_GUNCELLENDI",
+    entity: "Vehicle",
+    entityId: aracId,
+    entityName: arac.plate,
+    detail: `${arac.plate} aracı fiyatlandırmadan Beklemede'ye geri alındı`,
+  });
+
+  revalidatePath(`/panel/araclar/${aracId}`);
+  revalidatePath("/panel/araclar");
+  redirect("/panel/araclar");
+}
+
+/** Ödeme → Fiyatlandırma: paidAt, collectedAmount, discount sıfırlanır */
+export async function araciOdemeyeGeriAl(aracId: string) {
+  const { session, arac } = await aracVeYetkiKontrol(aracId);
+
+  if (session.role !== "ADMIN") {
+    throw new Error("Yalnızca yönetici aşama geri alabilir.");
+  }
+
+  await prisma.vehicle.update({
+    where: { id: aracId },
+    data: {
+      paidAt: null,
+      collectedAmount: null,
+      discount: null,
+      status: "READY",
+    },
+  });
+
+  await logKaydet({
+    businessId: session.businessId,
+    userId: session.userId,
+    userName: session.name,
+    action: "ARAC_GUNCELLENDI",
+    entity: "Vehicle",
+    entityId: aracId,
+    entityName: arac.plate,
+    detail: `${arac.plate} aracı ödemeden Fiyatlandırma'ya geri alındı`,
+  });
+
+  revalidatePath(`/panel/araclar/${aracId}`);
+  revalidatePath("/panel/araclar");
+  redirect("/panel/araclar");
+}
+

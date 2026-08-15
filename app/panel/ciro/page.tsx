@@ -5,6 +5,16 @@ import CiroDashboard from "./ciro-dashboard";
 export default async function CiroPage() {
   const session = await verifyAdmin();
 
+  // Toplam fatura gideri
+  const faturalar = await prisma.invoice.findMany({
+    where: { businessId: session.businessId },
+    select: { items: { select: { amount: true } } },
+  });
+  const toplamGider = faturalar.reduce(
+    (t, f) => t + f.items.reduce((s, i) => s + Number(i.amount), 0),
+    0
+  );
+
   // Sadece ödemesi tamamlanmış araçları çek
   const araclar = await prisma.vehicle.findMany({
     where: {
@@ -44,5 +54,5 @@ export default async function CiroPage() {
     ustAdi: v.createdBy.name,
   }));
 
-  return <CiroDashboard araclar={araclarSer} />;
+  return <CiroDashboard araclar={araclarSer} toplamGider={toplamGider} />;
 }
