@@ -5,6 +5,16 @@ import { useRouter } from "next/navigation";
 import { odemeKaydet } from "@/app/actions/araclar";
 import { tarihSaatYaz } from "@/lib/tarih";
 
+const ODEME_YONTEMLERI = [
+  { value: "NAKIT",       label: "Nakit",        icon: "💵", detail: null },
+  { value: "HAVALE",      label: "Havale",        icon: "🏦", detail: "Ad Soyad" },
+  { value: "KREDI_KARTI", label: "Kredi Kartı",   icon: "💳", detail: "İşletme Adı" },
+  { value: "FATURA",      label: "Fatura",        icon: "🧾", detail: null },
+  { value: "ACIK_HESAP",  label: "Açık Hesap",    icon: "📋", detail: null },
+] as const;
+
+type OdemeYontemi = typeof ODEME_YONTEMLERI[number]["value"];
+
 const para = new Intl.NumberFormat("tr-TR", {
   style: "currency",
   currency: "TRY",
@@ -16,6 +26,7 @@ export type OdemeOzet = {
   brand: string;
   model: string;
   customerName: string;
+  note: string | null;
   mileage: number;
   iscilik: number;
   parcaSatisi: number;
@@ -25,6 +36,7 @@ export type OdemeOzet = {
     number: string | null;
     quantity: number;
     sellPrice: number | null;
+    discount?: number | null;
   }[];
 };
 
@@ -36,6 +48,8 @@ export default function AdminOdemePanel({
   discount,
   collectedAmount,
   paidAt,
+  paymentMethod: mevcutYontem,
+  paymentDetail: mevcutDetail,
   ozet,
 }: {
   aracId: string;
@@ -45,6 +59,8 @@ export default function AdminOdemePanel({
   discount: number;
   collectedAmount: number | null;
   paidAt: string | null;
+  paymentMethod: string | null;
+  paymentDetail: string | null;
   ozet: OdemeOzet;
 }) {
   const action = odemeKaydet.bind(null, aracId);
@@ -57,13 +73,18 @@ export default function AdminOdemePanel({
     }
   }, [state?.basarili, router]);
 
-  // Alınacak tutar = fiyatlandırmadaki toplam (değiştirilemez)
   const alınacakTutar = paidAmount > 0 ? paidAmount : toplamFiyat;
   const [discountDeger, setDiscountDeger] = useState(discount > 0 ? String(discount) : "");
   const [odenenDeger, setOdenenDeger] = useState(
     collectedAmount != null ? String(collectedAmount) : ""
   );
   const [ozetAcik, setOzetAcik] = useState(false);
+  const [seciliYontem, setSeciliYontem] = useState<OdemeYontemi | "">(
+    (mevcutYontem as OdemeYontemi) ?? ""
+  );
+  const [detayDeger, setDetayDeger] = useState(mevcutDetail ?? "");
+
+  const seciliYontemBilgi = ODEME_YONTEMLERI.find((y) => y.value === seciliYontem);
 
   const discountSayi = parseFloat(discountDeger.replace(",", ".")) || 0;
   const netTutar = Math.max(0, alınacakTutar - discountSayi);
@@ -122,6 +143,13 @@ export default function AdminOdemePanel({
         </div>
         <p className="mt-2 text-[11px]" style={{ color: "var(--theme-muted)" }}>
           Ödeme tarihi: {tarihSaatYaz(paidAt)}
+          {mevcutYontem && (
+            <span className="ml-3 font-semibold" style={{ color: "var(--theme-accent)" }}>
+              {ODEME_YONTEMLERI.find((y) => y.value === mevcutYontem)?.icon}{" "}
+              {ODEME_YONTEMLERI.find((y) => y.value === mevcutYontem)?.label}
+              {mevcutDetail && <span className="font-normal"> · {mevcutDetail}</span>}
+            </span>
+          )}
         </p>
       </div>
     );
@@ -163,46 +191,126 @@ export default function AdminOdemePanel({
               <span>Araç: {ozet.brand} {ozet.model}</span>
               <span>Km: {ozet.mileage.toLocaleString("tr-TR")}</span>
             </div>
+            {ozet.note && (
+              <p className="mt-2 text-xs italic" style={{ color: "var(--theme-muted)" }}>Not: {ozet.note}</p>
+            )}
           </div>
           {ozet.parcalar.length > 0 && (
             <div className="mb-2 pb-2" style={{ borderBottom: "1px solid var(--theme-border)" }}>
               <p className="text-xs font-black mb-1" style={{ color: "var(--theme-text)" }}>Parçalar ({ozet.parcalar.length})</p>
               <ul className="flex flex-col gap-0.5">
-                {ozet.parcalar.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between text-xs" style={{ color: "var(--theme-muted)" }}>
-                    <span>
-                      {p.name}
-                      {p.number && <span> #{p.number}</span>}
-                      {p.quantity > 1 && <span className="ml-1 font-semibold">×{p.quantity}</span>}
-                    </span>
-                    <span className="font-semibold" style={{ color: "var(--theme-text)" }}>
-                      {p.sellPrice != null ? para.format(p.sellPrice * p.quantity) : <span style={{ fontWeight: 400, color: "var(--theme-muted)" }}>fiyat yok</span>}
-                    </span>
-                  </li>
-                ))}
+                {ozet.parcalar.map((p) => {
+                  const brut = p.sellPrice != null ? p.sellPrice * p.quantity : null;
+                  const iskonto = p.discount ? Number(p.discount) : 0;
+                  const net = brut != null ? Math.max(0, brut - iskonto) : null;
+                  return (
+                    <li key={p.id} className="flex flex-col gap-0.5 text-xs" style={{ color: "var(--theme-muted)" }}>
+                      <div className="flex items-center justify-between">
+                        <span>
+                          {p.name}
+                          {p.number && <span> #{p.number}</span>}
+                          {p.quantity > 1 && <span className="ml-1 font-semibold">×{p.quantity}</span>}
+                        </span>
+                        <span className="font-semibold" style={{ color: "var(--theme-text)" }}>
+                          {net != null ? para.format(net) : <span style={{ fontWeight: 400, color: "var(--theme-muted)" }}>fiyat yok</span>}
+                        </span>
+                      </div>
+                      {iskonto > 0 && brut != null && (
+                        <div className="flex justify-end gap-2 text-[11px]" style={{ color: "var(--theme-muted)" }}>
+                          <span>Liste: {para.format(brut)}</span>
+                          <span style={{ color: "#ef4444" }}>İskonto: -{para.format(iskonto)}</span>
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )}
-          <div className="flex flex-col gap-0.5 text-xs">
-            {ozet.iscilik > 0 && (
-              <div className="flex justify-between" style={{ color: "var(--theme-muted)" }}>
-                <span>İşçilik</span><span className="font-semibold">{para.format(ozet.iscilik)}</span>
+          {(() => {
+            const parcaNetToplam = ozet.parcalar.reduce((t, p) => {
+              const brut = p.sellPrice != null ? p.sellPrice * p.quantity : 0;
+              const isk = p.discount ? Number(p.discount) : 0;
+              return t + Math.max(0, brut - isk);
+            }, 0);
+            const genelToplam = ozet.iscilik + parcaNetToplam;
+            return (
+              <div className="flex flex-col gap-0.5 text-xs">
+                {ozet.iscilik > 0 && (
+                  <div className="flex justify-between" style={{ color: "var(--theme-muted)" }}>
+                    <span>İşçilik</span><span className="font-semibold">{para.format(ozet.iscilik)}</span>
+                  </div>
+                )}
+                {parcaNetToplam > 0 && (
+                  <div className="flex justify-between" style={{ color: "var(--theme-muted)" }}>
+                    <span>Parça satış</span><span className="font-semibold">{para.format(parcaNetToplam)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between pt-1 mt-1 font-black text-sm" style={{ borderTop: "1px solid var(--theme-border)", color: "var(--theme-text)" }}>
+                  <span>Toplam</span><span>{para.format(genelToplam)}</span>
+                </div>
               </div>
-            )}
-            {ozet.parcaSatisi > 0 && (
-              <div className="flex justify-between" style={{ color: "var(--theme-muted)" }}>
-                <span>Parça satış</span><span className="font-semibold">{para.format(ozet.parcaSatisi)}</span>
-              </div>
-            )}
-            <div className="flex justify-between pt-1 mt-1 font-black text-sm" style={{ borderTop: "1px solid var(--theme-border)", color: "var(--theme-text)" }}>
-              <span>Toplam</span><span>{para.format(toplamFiyat)}</span>
-            </div>
-          </div>
+            );
+          })()}
         </div>
       )}
 
       {/* ── Ödeme formu ──────────────────────────────────────────── */}
       <form action={formAction} className="flex flex-col gap-3">
+
+        {/* Ödeme yöntemi seçici */}
+        <div>
+          <p className="mb-1.5 text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
+            Ödeme Yöntemi <span style={{ color: "#ef4444" }}>*</span>
+          </p>
+          <div className="grid grid-cols-5 gap-1.5">
+            {ODEME_YONTEMLERI.map((y) => (
+              <button
+                key={y.value}
+                type="button"
+                onClick={() => { setSeciliYontem(y.value); setDetayDeger(""); }}
+                className="flex flex-col items-center gap-1 rounded-xl py-2 px-1 text-center transition-all"
+                style={{
+                  border: seciliYontem === y.value
+                    ? "2px solid var(--theme-accent)"
+                    : "1px solid var(--theme-border)",
+                  background: seciliYontem === y.value
+                    ? "var(--theme-accent-soft)"
+                    : "var(--theme-surface-soft)",
+                  color: seciliYontem === y.value ? "var(--theme-text)" : "var(--theme-muted)",
+                  fontWeight: seciliYontem === y.value ? 700 : 400,
+                }}
+              >
+                <span className="text-lg">{y.icon}</span>
+                <span className="text-[10px] leading-tight">{y.label}</span>
+              </button>
+            ))}
+          </div>
+          <input type="hidden" name="paymentMethod" value={seciliYontem} />
+        </div>
+
+        {/* Havale / Kredi Kartı ek alan */}
+        {seciliYontemBilgi?.detail && (
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
+              {seciliYontemBilgi.detail} <span style={{ color: "#ef4444" }}>*</span>
+            </label>
+            <input
+              type="text"
+              name="paymentDetail"
+              value={detayDeger}
+              onChange={(e) => setDetayDeger(e.target.value.toUpperCase())}
+              placeholder={seciliYontem === "HAVALE" ? "Ad Soyad..." : "İşletme adı..."}
+              className="uppercase-input"
+              style={!detayDeger
+                ? { border: "1px solid #ef4444", background: "var(--theme-surface-soft)", color: "var(--theme-text)", borderRadius: "0.5rem", padding: "0.5rem 0.75rem", fontSize: "0.875rem", outline: "none", width: "100%" }
+                : inpStyle}
+            />
+          </div>
+        )}
+        {!seciliYontemBilgi?.detail && (
+          <input type="hidden" name="paymentDetail" value="" />
+        )}
 
         {/* Satır 1: Alınacak tutar (readonly) + İskonto */}
         <div className="grid gap-3 sm:grid-cols-2">

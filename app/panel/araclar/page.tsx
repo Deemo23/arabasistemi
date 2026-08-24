@@ -52,6 +52,7 @@ export default async function TumAraclarPage({
       brand: v.brand,
       model: v.model,
       customerName: v.customerName,
+      note: v.note ?? null,
       status: v.status,
       createdAt: v.createdAt.toISOString(),
       finishedAt: v.finishedAt?.toISOString() ?? null,
@@ -61,6 +62,7 @@ export default async function TumAraclarPage({
       paidAmount: v.paidAmount != null ? Number(v.paidAmount) : null,
       discount: v.discount != null ? Number(v.discount) : null,
       collectedAmount: v.collectedAmount != null ? Number(v.collectedAmount) : null,
+      paymentMethod: (v as { paymentMethod?: string | null }).paymentMethod ?? null,
       ustAdi:
         v.createdBy.role === "ADMIN" ? "Yönetici" : `${v.createdBy.name} Usta`,
     };

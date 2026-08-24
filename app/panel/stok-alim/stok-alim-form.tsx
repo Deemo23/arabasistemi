@@ -6,12 +6,39 @@ import { stokAlimiKaydet } from "@/app/actions/stok";
 type MevcutStok = { id: string; name: string; brand: string | null; partNo: string | null; quantity: number };
 type Tedarikci = { id: string; name: string; phone: string | null };
 
-export default function StokAlimForm({
-  mevcutStoklar,
-  tedarikciler,
+const INP = "rounded-xl px-3 py-2.5 text-sm outline-none w-full";
+const INP_S: React.CSSProperties = { border: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)", color: "var(--theme-text)" };
+const LBL_ZORUNLU: React.CSSProperties = { color: "var(--theme-text)" };
+const LBL_OPSIYONEL: React.CSSProperties = { color: "var(--theme-muted)", fontWeight: 500 };
+const GRUP_BASLIK = "mb-2 text-[9px] font-black uppercase tracking-widest";
+const GRUP_AYRAC: React.CSSProperties = { borderTop: "1px solid var(--theme-border)" };
+
+function Alan({
+  name, label, type = "text", required, defaultValue, opsiyonel,
 }: {
-  mevcutStoklar: MevcutStok[];
-  tedarikciler: Tedarikci[];
+  name: string; label: string; type?: string; required?: boolean; defaultValue?: string; opsiyonel?: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={name} className="text-xs font-semibold" style={opsiyonel ? LBL_OPSIYONEL : LBL_ZORUNLU}>
+        {label}{opsiyonel && <span className="ml-1 font-normal text-[10px]" style={{ color: "var(--theme-muted)" }}>(isteğe bağlı)</span>}
+      </label>
+      <input
+        id={name} name={name} type={type} required={required}
+        min={type === "number" ? 0 : undefined}
+        step={type === "number" ? "0.01" : undefined}
+        defaultValue={defaultValue}
+        className={`${INP}${type !== "number" && type !== "datetime-local" ? " uppercase-input" : ""}`}
+        style={INP_S}
+      />
+    </div>
+  );
+}
+
+export default function StokAlimForm({
+  mevcutStoklar, tedarikciler,
+}: {
+  mevcutStoklar: MevcutStok[]; tedarikciler: Tedarikci[];
 }) {
   const [state, formAction, beklemede] = useActionState(stokAlimiKaydet, undefined);
   const formRef = useRef<HTMLFormElement>(null);
@@ -34,173 +61,161 @@ export default function StokAlimForm({
   const filtrelenmisStoklar = useMemo(() => {
     const q = stokArama.toLowerCase().trim();
     if (!q) return mevcutStoklar.slice(0, 8);
-    return mevcutStoklar
-      .filter(
-        (s) =>
-          s.name.toLowerCase().includes(q) ||
-          (s.brand ?? "").toLowerCase().includes(q) ||
-          (s.partNo ?? "").toLowerCase().includes(q)
-      )
-      .slice(0, 8);
+    return mevcutStoklar.filter((s) =>
+      s.name.toLowerCase().includes(q) ||
+      (s.brand ?? "").toLowerCase().includes(q) ||
+      (s.partNo ?? "").toLowerCase().includes(q)
+    ).slice(0, 8);
   }, [stokArama, mevcutStoklar]);
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm">
+    <form ref={formRef} action={formAction} className="flex flex-col gap-0">
 
-      {/* Mevcut stok arama */}
-      <div className="flex flex-col gap-1">
-        <label className="text-xs font-semibold text-zinc-700">
-          Mevcut stoğa ekle <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
-        </label>
-        <div className="relative">
-          <input
-            ref={stokInputRef}
-            type="text"
-            value={seciliStok ? `${seciliStok.name}${seciliStok.brand ? ` · ${seciliStok.brand}` : ""}` : stokArama}
-            onChange={(e) => {
-              setSeciliStok(null);
-              setStokArama(e.target.value);
-              setStokAramaAcik(true);
-            }}
-            onFocus={() => setStokAramaAcik(true)}
-            onBlur={() => setTimeout(() => setStokAramaAcik(false), 150)}
-            placeholder="Ürün adı veya marka ile ara..."
-            className="w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
-          />
+      {/* ── Mevcut stoka ekle — ayrı araç alanı ── */}
+      <div
+        className="rounded-2xl p-4 mb-5"
+        style={{ background: "var(--theme-surface-soft)", border: "1px dashed var(--theme-border)" }}
+      >
+        <p className={`${GRUP_BASLIK} mb-2`} style={{ color: "var(--theme-muted)" }}>Mevcut Stoğa Ekle</p>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs" style={LBL_OPSIYONEL}>
+            Mevcut stok kaydına bağla <span className="ml-1 text-[10px]">(isteğe bağlı)</span>
+          </label>
+          <div className="relative">
+            <input
+              ref={stokInputRef}
+              type="text"
+              value={seciliStok ? `${seciliStok.name}${seciliStok.brand ? ` · ${seciliStok.brand}` : ""}` : stokArama}
+              onChange={(e) => { setSeciliStok(null); setStokArama(e.target.value); setStokAramaAcik(true); }}
+              onFocus={() => setStokAramaAcik(true)}
+              onBlur={() => setTimeout(() => setStokAramaAcik(false), 150)}
+              placeholder="Ürün adı veya marka ile ara..."
+              className={INP}
+              style={INP_S}
+            />
+            {seciliStok && (
+              <button
+                type="button"
+                onClick={() => { setSeciliStok(null); setStokArama(""); stokInputRef.current?.focus(); }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-sm hover:opacity-70"
+                style={{ color: "var(--theme-muted)" }}
+              >✕</button>
+            )}
+            {stokAramaAcik && !seciliStok && filtrelenmisStoklar.length > 0 && (
+              <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl shadow-lg" style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface)" }}>
+                {filtrelenmisStoklar.map((stok) => (
+                  <button
+                    key={stok.id} type="button"
+                    onMouseDown={() => { setSeciliStok(stok); setStokArama(""); setStokAramaAcik(false); }}
+                    className="flex w-full items-center justify-between px-3 py-2 text-left text-sm transition hover:opacity-80"
+                    style={{ borderBottom: "1px solid var(--theme-border)" }}
+                  >
+                    <div>
+                      <span className="font-medium" style={{ color: "var(--theme-text)" }}>{stok.name}</span>
+                      {stok.brand && <span className="ml-2 text-xs" style={{ color: "var(--theme-muted)" }}>{stok.brand}</span>}
+                      {stok.partNo && <span className="ml-2 text-xs font-mono" style={{ color: "var(--theme-muted)" }}>#{stok.partNo}</span>}
+                    </div>
+                    <span className="text-xs" style={{ color: "var(--theme-muted)" }}>{stok.quantity} adet</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <input type="hidden" name="existingStockId" value={seciliStok?.id ?? ""} />
           {seciliStok && (
-            <button
-              type="button"
-              onClick={() => { setSeciliStok(null); setStokArama(""); stokInputRef.current?.focus(); }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700"
-            >
-              ✕
-            </button>
-          )}
-          {stokAramaAcik && !seciliStok && filtrelenmisStoklar.length > 0 && (
-            <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg">
-              {filtrelenmisStoklar.map((stok) => (
-                <button
-                  key={stok.id}
-                  type="button"
-                  onMouseDown={() => {
-                    setSeciliStok(stok);
-                    setStokArama("");
-                    setStokAramaAcik(false);
-                  }}
-                  className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-zinc-50"
-                >
-                  <div>
-                    <span className="font-medium text-zinc-800">{stok.name}</span>
-                    {stok.brand && <span className="ml-2 text-xs text-zinc-400">{stok.brand}</span>}
-                    {stok.partNo && <span className="ml-2 text-xs text-zinc-300">#{stok.partNo}</span>}
-                  </div>
-                  <span className="text-xs text-zinc-500">{stok.quantity} adet</span>
-                </button>
-              ))}
-            </div>
+            <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
+              Seçildi: <span className="font-semibold" style={{ color: "var(--theme-text)" }}>{seciliStok.name}</span>
+              {seciliStok.brand && <span> · {seciliStok.brand}</span>}
+              {" "}· mevcut {seciliStok.quantity} adet
+            </p>
           )}
         </div>
-        <input type="hidden" name="existingStockId" value={seciliStok?.id ?? ""} />
-        {seciliStok && (
-          <p className="text-xs text-zinc-500">
-            Seçildi: <span className="font-semibold">{seciliStok.name}</span>
-            {seciliStok.brand && <span className="text-zinc-400"> · {seciliStok.brand}</span>}
-            {" "}· mevcut {seciliStok.quantity} adet
+      </div>
+
+      {/* ── GRUP A: Ürün Bilgileri ── */}
+      <div className="pb-5">
+        <p className={GRUP_BASLIK} style={{ color: "var(--theme-muted)" }}>Ürün Bilgileri</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Alan name="name" label="Ürün adı" required defaultValue={seciliStok?.name} />
+          <Alan name="brand" label="Marka" defaultValue={seciliStok?.brand ?? undefined} />
+          <Alan name="partNo" label="Parça no" defaultValue={seciliStok?.partNo ?? undefined} opsiyonel />
+        </div>
+      </div>
+
+      {/* ── GRUP B: Fiyatlandırma ── */}
+      <div className="py-5" style={GRUP_AYRAC}>
+        <p className={GRUP_BASLIK} style={{ color: "var(--theme-muted)" }}>Fiyatlandırma</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Alan name="buyPrice" label="Alım fiyatı" type="number" required />
+          <Alan name="sellPrice" label="Satış fiyatı" type="number" required />
+          <Alan name="quantity" label="Alınan adet" type="number" required />
+        </div>
+      </div>
+
+      {/* ── GRUP C: Alım Detayları ── */}
+      <div className="py-5" style={GRUP_AYRAC}>
+        <p className={GRUP_BASLIK} style={{ color: "var(--theme-muted)" }}>Alım Detayları</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Alan name="purchasedAt" label="Alım tarihi / saati" type="datetime-local" defaultValue={yerel} />
+          <Alan name="invoiceNo" label="Fatura / fiş no" opsiyonel />
+        </div>
+        {/* Tedarikçi */}
+        <div className="mt-3 flex flex-col gap-1">
+          <label htmlFor="supplierId" className="text-xs" style={LBL_OPSIYONEL}>
+            Tedarikçi <span className="ml-1 text-[10px]">(isteğe bağlı)</span>
+          </label>
+          <select
+            id="supplierId" name="supplierId"
+            className={INP}
+            style={INP_S}
+          >
+            <option value="">— Seçilmedi —</option>
+            {tedarikciler.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}{t.phone ? ` · ${t.phone}` : ""}
+              </option>
+            ))}
+          </select>
+          <p className="text-[10px] opacity-60" style={{ color: "var(--theme-muted)" }}>
+            Tedarikçi listesini{" "}
+            <a href="/panel/tedarikciler" className="underline hover:opacity-100" target="_blank">buradan</a>
+            {" "}yönetebilirsiniz.
           </p>
+        </div>
+      </div>
+
+      {/* ── GRUP D: Not ── */}
+      <div className="py-5" style={GRUP_AYRAC}>
+        <p className={GRUP_BASLIK} style={{ color: "var(--theme-muted)" }}>Not</p>
+        <div className="flex flex-col gap-1">
+          <label htmlFor="note" className="text-[10px] opacity-70" style={LBL_OPSIYONEL}>
+            Not (isteğe bağlı)
+          </label>
+          <textarea
+            id="note" name="note" rows={2}
+            placeholder="İsteğe bağlı"
+            className="rounded-xl px-3 py-2 text-xs outline-none resize-none opacity-70 focus:opacity-100 transition-opacity"
+            style={INP_S}
+          />
+        </div>
+      </div>
+
+      {/* ── Hata / başarı + kaydet ── */}
+      <div className="pt-4" style={GRUP_AYRAC}>
+        {state?.hata && (
+          <p className="mb-3 rounded-xl px-4 py-3 text-sm font-semibold" style={{ background: "rgba(239,68,68,0.1)", color: "#ef4444" }}>{state.hata}</p>
         )}
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Alan name="name" label="Ürün adı" required defaultValue={seciliStok?.name} />
-        <Alan name="brand" label="Marka" defaultValue={seciliStok?.brand ?? undefined} />
-        <Alan name="partNo" label="Parça no" defaultValue={seciliStok?.partNo ?? undefined} />
-        <Alan name="buyPrice" label="Alım fiyatı" type="number" required />
-        <Alan name="sellPrice" label="Satış fiyatı" type="number" required />
-        <Alan name="quantity" label="Alınan adet" type="number" required />
-        <Alan name="purchasedAt" label="Alım tarihi / saati" type="datetime-local" defaultValue={yerel} />
-        <Alan name="invoiceNo" label="Fatura / fiş no" />
-      </div>
-
-      {/* Tedarikçi seçimi */}
-      <div className="flex flex-col gap-1">
-        <label htmlFor="supplierId" className="text-xs font-semibold text-zinc-700">
-          Tedarikçi <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
-        </label>
-        <select
-          id="supplierId"
-          name="supplierId"
-          className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
+        {state?.basarili && (
+          <p className="mb-3 rounded-xl px-4 py-3 text-sm font-semibold" style={{ background: "rgba(34,197,94,0.1)", color: "#22c55e" }}>✓ Stok alımı kaydedildi.</p>
+        )}
+        <button
+          disabled={beklemede}
+          className="w-full rounded-xl py-3.5 text-base font-black transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+          style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
         >
-          <option value="">— Seçilmedi —</option>
-          {tedarikciler.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}{t.phone ? ` · ${t.phone}` : ""}
-            </option>
-          ))}
-        </select>
-        <p className="text-[11px] text-zinc-400">
-          Tedarikçi listesini{" "}
-          <a href="/panel/tedarikciler" className="underline hover:text-zinc-700" target="_blank">
-            buradan
-          </a>{" "}
-          yönetebilirsiniz.
-        </p>
+          {beklemede ? "Kaydediliyor..." : "Alımı Kaydet"}
+        </button>
       </div>
-
-      <div className="flex flex-col gap-1">
-        <label htmlFor="note" className="text-xs font-semibold text-zinc-700">Not</label>
-        <textarea
-          id="note"
-          name="note"
-          rows={2}
-          className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
-          placeholder="İsteğe bağlı"
-        />
-      </div>
-
-      {state?.hata && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{state.hata}</p>
-      )}
-      {state?.basarili && (
-        <p className="rounded-lg bg-green-50 px-3 py-2 text-sm font-medium text-green-700">Stok alımı kaydedildi.</p>
-      )}
-
-      <button
-        disabled={beklemede}
-        className="rounded-xl bg-[var(--theme-accent-soft)] px-4 py-2 text-sm font-black text-[var(--theme-text)] disabled:opacity-60"
-      >
-        {beklemede ? "Kaydediliyor..." : "Alımı Kaydet"}
-      </button>
     </form>
-  );
-}
-
-function Alan({
-  name,
-  label,
-  type = "text",
-  required,
-  defaultValue,
-}: {
-  name: string;
-  label: string;
-  type?: string;
-  required?: boolean;
-  defaultValue?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="text-xs font-semibold text-zinc-700">{label}</label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        required={required}
-        min={type === "number" ? 0 : undefined}
-        step={type === "number" ? "0.01" : undefined}
-        defaultValue={defaultValue}
-        className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
-      />
-    </div>
   );
 }

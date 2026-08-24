@@ -43,7 +43,12 @@ export default async function UyarilarPage() {
                 className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-zinc-50"
               >
                 <div>
-                  <p className="text-sm font-bold text-zinc-900">{stok.name}</p>
+                  <p className="text-sm font-bold text-zinc-900">
+                      {stok.name}
+                      {stok.partNo && (
+                        <span className="ml-2 text-xs font-mono font-normal text-zinc-400">#{stok.partNo}</span>
+                      )}
+                    </p>
                   <p className="text-xs text-zinc-500">
                     Alım {para.format(Number(stok.buyPrice))} · Satış{" "}
                     {para.format(Number(stok.sellPrice))}

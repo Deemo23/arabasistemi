@@ -58,7 +58,7 @@ export default function TedarikciEkleForm() {
           id="note"
           name="note"
           rows={2}
-          className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
+          className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none uppercase-input"
           placeholder="İsteğe bağlı"
         />
       </div>
@@ -100,7 +100,7 @@ function Alan({
         name={name}
         type={type}
         required={required}
-        className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
+        className={`rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none${type !== "email" ? " uppercase-input" : ""}`}
       />
     </div>
   );

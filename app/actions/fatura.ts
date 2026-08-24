@@ -10,7 +10,6 @@ const FaturaSchema = z.object({
   issuer: z.string().min(1, "Faturayı kesen zorunlu"),
   date: z.string().min(1, "Tarih zorunlu"),
   note: z.string().optional(),
-  // Kalemler JSON string olarak gelir
   items: z.string().min(1, "En az bir kalem gerekli"),
 });
 

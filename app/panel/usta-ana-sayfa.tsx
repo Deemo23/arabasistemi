@@ -14,13 +14,22 @@ export default async function UstaAnaSayfa({
 
   // Bitti işaretlenen araçlar gün sonuna kadar (23:59:59) listede kalır,
   // ertesi günden itibaren ustanın panelinde görünmez. Yönetici her zaman görür.
+  // Ödeme aşamasına geçmiş araçlar da gün sonuna kadar listede görünür ama düzenlenemez.
   const bugunBasi = new Date();
   bugunBasi.setHours(0, 0, 0, 0);
 
   const araclar = await prisma.vehicle.findMany({
     where: {
       createdById: session.userId,
-      OR: [{ finishedAt: null }, { finishedAt: { gte: bugunBasi } }],
+      // finishedAt null (hâlâ çalışıyor) VEYA bugün bitirilmiş/fiyatlandırılmış
+      OR: [
+        { finishedAt: null },
+        { finishedAt: { gte: bugunBasi } },
+      ],
+    },
+    select: {
+      id: true, plate: true, brand: true, model: true,
+      customerName: true, createdAt: true, finishedAt: true, pricedAt: true,
     },
     orderBy: { createdAt: "desc" },
   });
@@ -80,12 +89,16 @@ export default async function UstaAnaSayfa({
                   </p>
                   <p className="text-[11px] text-zinc-400">{tarihSaatYaz(arac.createdAt)}</p>
                 </div>
-                {arac.finishedAt != null ? (
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">
+                {arac.pricedAt != null ? (
+                  <span className="rounded-full px-3 py-1 text-xs font-black" style={{ background: "var(--theme-surface-soft)", color: "var(--theme-muted)", border: "1px solid var(--theme-border)" }}>
+                    Fiyatlandırıldı
+                  </span>
+                ) : arac.finishedAt != null ? (
+                  <span className="rounded-full px-3 py-1 text-xs font-black" style={{ background: "var(--theme-accent-soft)", color: "var(--theme-accent)", border: "1px solid var(--theme-accent)" }}>
                     ✓ Bitti
                   </span>
                 ) : (
-                  <span className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-bold text-zinc-600">
+                  <span className="rounded-full px-3 py-1 text-xs font-bold" style={{ background: "var(--theme-surface-soft)", color: "var(--theme-muted)" }}>
                     Devam ediyor
                   </span>
                 )}

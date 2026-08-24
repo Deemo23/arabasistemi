@@ -2,11 +2,12 @@
 
 import { useState, useTransition, useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { aracGuncelle, aracBitir, aracSil } from "@/app/actions/araclar";
+import { aracGuncelle, aracBitir, aracSil, aracNotGuncelle } from "@/app/actions/araclar";
 import { guvenliParcaFotoUrl } from "@/lib/parca-yukleme";
 import { ParcaListesi } from "./arac-detay-form";
 import ParcaEkleForm from "./parca-ekle-form";
 import { formatPlaka } from "@/lib/plaka-format";
+import { formatTelefon } from "@/lib/telefon-format";
 
 type Stok = {
   id: string;
@@ -34,13 +35,16 @@ type Arac = {
   brand: string;
   model: string;
   customerName: string;
+  customerPhone: string | null;
+  note: string | null;
   mileage: number;
   bittiMi: boolean;
+  fiyatlandirildiMi: boolean;
   kayitTarihi: string;
 };
 
 const INP =
-  "rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white focus:border-zinc-400 w-full";
+  "rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white focus:border-zinc-400 w-full uppercase-input";
 
 export default function UstaAracDetay({
   arac,
@@ -54,6 +58,29 @@ export default function UstaAracDetay({
   const [duzenleAcik, setDuzenleAcik] = useState(false);
   const [formAcik, setFormAcik] = useState(false);
   const [sonEklenenId, setSonEklenenId] = useState<string | null>(null);
+  const [not, setNot] = useState(arac.note ?? "");
+  const [notDurum, setNotDurum] = useState<"bos" | "kaydediliyor" | "kaydedildi">("bos");
+  const [, startNotTransition] = useTransition();
+
+  function notKaydet(yeniNot: string) {
+    setNotDurum("kaydediliyor");
+    startNotTransition(async () => {
+      await aracNotGuncelle(arac.id, yeniNot);
+      setNotDurum("kaydedildi");
+      setTimeout(() => setNotDurum("bos"), 2000);
+    });
+  }
+
+  function handleNotChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+    setNot(e.target.value);
+    setNotDurum("bos");
+  }
+
+  function handleNotBlur() {
+    if (not !== (arac.note ?? "")) {
+      notKaydet(not);
+    }
+  }
 
   const sonEklenen =
     sonEklenenId === "yeni"
@@ -71,24 +98,42 @@ export default function UstaAracDetay({
             </h1>
             <p className="mt-0.5 text-sm text-zinc-600">
               {arac.brand} {arac.model} · {arac.customerName}
+              {arac.customerPhone && (
+                <span className="ml-2 text-zinc-400">· {arac.customerPhone}</span>
+              )}
             </p>
             <p className="mt-1 text-xs text-zinc-500">
               Kilometre: {arac.mileage.toLocaleString("tr-TR")} km · {arac.kayitTarihi}
             </p>
+            {arac.note && (
+              <p className="mt-1 text-xs italic text-zinc-400">{arac.note}</p>
+            )}
           </div>
           <div className="flex items-center gap-2">
-            {arac.bittiMi && (
-              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">
+            {arac.fiyatlandirildiMi ? (
+              <span
+                className="rounded-full px-3 py-1 text-xs font-bold"
+                style={{ background: "var(--theme-surface-soft)", color: "var(--theme-muted)", border: "1px solid var(--theme-border)" }}
+              >
+                Fiyatlandırıldı
+              </span>
+            ) : arac.bittiMi ? (
+              <span
+                className="rounded-full px-3 py-1 text-xs font-black"
+                style={{ background: "var(--theme-accent-soft)", color: "var(--theme-accent)", border: "1px solid var(--theme-accent)" }}
+              >
                 ✓ Bitti
               </span>
+            ) : null}
+            {!arac.fiyatlandirildiMi && (
+              <button
+                type="button"
+                onClick={() => setDuzenleAcik((acik) => !acik)}
+                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
+              >
+                {duzenleAcik ? "Vazgeç" : "Düzenle"}
+              </button>
             )}
-            <button
-              type="button"
-              onClick={() => setDuzenleAcik((acik) => !acik)}
-              className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
-            >
-              {duzenleAcik ? "Vazgeç" : "Düzenle"}
-            </button>
           </div>
         </div>
 
@@ -99,6 +144,111 @@ export default function UstaAracDetay({
         )}
       </div>
 
+      {/* ── Not alanı ────────────────────────────────────────────────── */}
+      {!arac.fiyatlandirildiMi && (
+        <div
+          className="rounded-2xl p-4 shadow-sm"
+          style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
+        >
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-sm font-bold" style={{ color: "var(--theme-text)" }}>
+              Not
+            </label>
+            {notDurum === "kaydediliyor" && (
+              <span className="text-xs" style={{ color: "var(--theme-muted)" }}>Kaydediliyor...</span>
+            )}
+            {notDurum === "kaydedildi" && (
+              <span className="text-xs font-semibold" style={{ color: "var(--theme-accent)" }}>✓ Kaydedildi</span>
+            )}
+          </div>
+          <textarea
+            value={not}
+            onChange={handleNotChange}
+            onBlur={handleNotBlur}
+            rows={3}
+            placeholder="Yapılan işlemler, müşteri talepleri, dikkat edilecek noktalar..."
+            className="w-full resize-none rounded-xl px-3 py-2.5 text-sm outline-none transition-colors"
+            style={{
+              background: "var(--theme-surface-soft)",
+              border: "1px solid var(--theme-border)",
+              color: "var(--theme-text)",
+            }}
+          />
+        </div>
+      )}
+
+      {/* ── Fiyatlandırıldıysa not sadece görüntülenir ───────────────── */}
+      {arac.fiyatlandirildiMi && arac.note && (
+        <div
+          className="rounded-2xl p-4 shadow-sm"
+          style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
+        >
+          <p className="mb-1 text-xs font-bold" style={{ color: "var(--theme-muted)" }}>NOT</p>
+          <p className="text-sm italic" style={{ color: "var(--theme-text)" }}>{arac.note}</p>
+        </div>
+      )}
+
+      {/* ── Parça ekle — fiyatlandırılmışsa gizli ──────────────────────── */}
+      {!arac.fiyatlandirildiMi && (
+        formAcik ? (
+          <div className="rounded-2xl bg-white p-4 shadow-sm">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-zinc-800">Parça Ekle</h2>
+              <button
+                type="button"
+                onClick={() => setFormAcik(false)}
+                className="text-xs font-semibold text-zinc-500 hover:text-zinc-800"
+              >
+                Kapat
+              </button>
+            </div>
+            <ParcaEkleForm
+              aracId={arac.id}
+              stoklar={stoklar}
+              tedarikciler={[]}
+              mod="basit"
+              onBasari={() => {
+                setFormAcik(false);
+                setSonEklenenId("yeni");
+              }}
+            />
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setFormAcik(true)}
+            className="w-full rounded-2xl border-2 border-dashed border-[var(--theme-accent)] bg-white py-8 text-2xl font-black text-zinc-800 shadow-sm transition-colors hover:bg-[var(--theme-accent-soft)]"
+          >
+            + Parça Ekle
+          </button>
+        )
+      )}
+
+      {/* ── Son eklenen parça bilgisi ────────────────────────────────── */}
+      {sonEklenen && !formAcik && (
+        <div className="rounded-2xl border-2 border-[var(--theme-accent)] p-4 shadow-sm" style={{ background: "var(--theme-accent-soft)" }}>
+          <p className="mb-2 text-xs font-bold uppercase tracking-wide" style={{ color: "var(--theme-accent)" }}>
+            ✓ Parça eklendi
+          </p>
+          <div className="flex items-center gap-3">
+            <SonParcaFoto url={sonEklenen.photoUrl} alt={sonEklenen.name} />
+            <div>
+              <p className="text-sm font-bold" style={{ color: "var(--theme-text)" }}>
+                {sonEklenen.name}
+                {sonEklenen.number && (
+                  <span className="ml-1.5 text-xs font-medium" style={{ color: "var(--theme-muted)" }}>
+                    #{sonEklenen.number}
+                  </span>
+                )}
+              </p>
+              <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
+                {sonEklenen.quantity} adet
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Parçalar ─────────────────────────────────────────────────── */}
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="mb-3 text-sm font-bold text-zinc-800">
@@ -108,72 +258,14 @@ export default function UstaAracDetay({
           aracId={arac.id}
           parcalar={parcalar}
           fiyatGoster={false}
+          silmeGoster={!arac.fiyatlandirildiMi}
         />
       </div>
 
-      {/* ── Son eklenen parça bilgisi ────────────────────────────────── */}
-      {sonEklenen && !formAcik && (
-        <div className="rounded-2xl border-2 border-emerald-200 bg-emerald-50/70 p-4 shadow-sm">
-          <p className="mb-2 text-xs font-bold uppercase tracking-wide text-emerald-700">
-            ✓ Parça eklendi
-          </p>
-          <div className="flex items-center gap-3">
-            <SonParcaFoto url={sonEklenen.photoUrl} alt={sonEklenen.name} />
-            <div>
-              <p className="text-sm font-bold text-zinc-900">
-                {sonEklenen.name}
-                {sonEklenen.number && (
-                  <span className="ml-1.5 text-xs font-medium text-zinc-500">
-                    #{sonEklenen.number}
-                  </span>
-                )}
-              </p>
-              <p className="text-xs text-zinc-600">
-                {sonEklenen.quantity} adet
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Parça ekle ───────────────────────────────────────────────── */}
-      {formAcik ? (
-        <div className="rounded-2xl bg-white p-4 shadow-sm">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-zinc-800">Parça Ekle</h2>
-            <button
-              type="button"
-              onClick={() => setFormAcik(false)}
-              className="text-xs font-semibold text-zinc-500 hover:text-zinc-800"
-            >
-              Kapat
-            </button>
-          </div>
-          <ParcaEkleForm
-            aracId={arac.id}
-            stoklar={stoklar}
-            tedarikciler={[]}
-            mod="basit"
-            onBasari={() => {
-              setFormAcik(false);
-              setSonEklenenId("yeni");
-            }}
-          />
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setFormAcik(true)}
-          className="w-full rounded-2xl border-2 border-dashed border-[var(--theme-accent)] bg-white py-8 text-2xl font-black text-zinc-800 shadow-sm transition-colors hover:bg-[var(--theme-accent-soft)]"
-        >
-          + Parça Ekle
-        </button>
-      )}
-
-      {/* ── Bitir ────────────────────────────────────────────────────── */}
-      {!arac.bittiMi && <BitirButonu aracId={arac.id} />}
+      {/* ── Bitir — fiyatlandırılmışsa gizli ───────────────────────────── */}
+      {!arac.bittiMi && !arac.fiyatlandirildiMi && <BitirButonu aracId={arac.id} />}
       {arac.bittiMi && (
-        <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-center text-xs font-semibold text-emerald-800">
+        <p className="rounded-2xl px-4 py-3 text-center text-xs font-semibold" style={{ background: "var(--theme-accent-soft)", color: "var(--theme-accent)" }}>
           Bu araç bitti olarak işaretlendi. Gün sonuna kadar listenizde kalacak,
           ardından yönetici fiyatlandırmasına geçecek.
         </p>
@@ -203,7 +295,8 @@ function BitirButonu({ aracId }: { aracId: string }) {
           router.push("/panel");
         });
       }}
-      className="w-full rounded-2xl bg-emerald-600 py-4 text-xl font-black text-white shadow-sm transition-colors hover:bg-emerald-700 disabled:opacity-60"
+      className="w-full rounded-2xl py-4 text-xl font-black shadow-sm transition-colors disabled:opacity-60"
+      style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
     >
       {beklemede ? "İşaretleniyor..." : "✓ Bitti"}
     </button>
@@ -221,11 +314,11 @@ function UstaDuzenleForm({
   const action = aracGuncelle.bind(null, arac.id);
   const [state, formAction, beklemede] = useActionState(action, undefined);
   const [plaka, setPlaka] = useState(arac.plate);
+  const [telefon, setTelefon] = useState(arac.customerPhone ?? "");
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        {/* Plaka — otomatik formatlı */}
         <div className="flex flex-col gap-1">
           <label htmlFor="usta-plate" className="text-xs font-semibold text-zinc-600">Plaka</label>
           <input
@@ -236,16 +329,46 @@ function UstaDuzenleForm({
             autoComplete="off"
             value={plaka}
             onChange={(e) => setPlaka(formatPlaka(e.target.value))}
-            maxLength={12}
             className={`${INP} font-mono tracking-widest uppercase`}
           />
         </div>
 
         <Alan id="customerName" label="Müşteri" defaultValue={arac.customerName} />
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="usta-customerPhone" className="text-xs font-semibold text-zinc-600">
+            Telefon <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
+          </label>
+          <input
+            id="usta-customerPhone"
+            name="customerPhone"
+            type="text"
+            inputMode="numeric"
+            placeholder="(5__) ___ __ __"
+            value={telefon}
+            onChange={(e) => setTelefon(formatTelefon(e.target.value))}
+            className={`${INP} font-mono tracking-wider`}
+          />
+        </div>
+
         <Alan id="brand" label="Marka" defaultValue={arac.brand} />
         <Alan id="model" label="Model" defaultValue={arac.model} />
 
         <Alan id="mileage" label="Kilometre" defaultValue={String(arac.mileage)} type="number" />
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="usta-note" className="text-xs font-semibold text-zinc-600">
+          Not <span className="font-normal text-zinc-400">(isteğe bağlı)</span>
+        </label>
+        <textarea
+          id="usta-note"
+          name="note"
+          rows={3}
+          defaultValue={arac.note ?? ""}
+          placeholder="Araçla ilgili notlar, müşteri talepleri..."
+          className={`${INP} resize-none`}
+        />
       </div>
 
       {state?.hata && (

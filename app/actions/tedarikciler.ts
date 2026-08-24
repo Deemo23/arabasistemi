@@ -7,12 +7,14 @@ import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { logKaydet } from "@/lib/activity-log";
 
+const buyukHarf = (s: string) => s.toUpperCase().trim();
+
 const TedarikciSchema = z.object({
-  name: z.string().trim().min(1, { error: "Tedarikçi adını yazın." }),
+  name: z.string().trim().min(1, { error: "Tedarikçi adını yazın." }).transform(buyukHarf),
   phone: z.string().trim().optional(),
   email: z.string().trim().optional(),
-  address: z.string().trim().optional(),
-  note: z.string().trim().optional(),
+  address: z.string().trim().transform(buyukHarf).optional(),
+  note: z.string().trim().transform(buyukHarf).optional(),
 });
 
 export type TedarikciFormState = { hata?: string; basarili?: boolean } | undefined;

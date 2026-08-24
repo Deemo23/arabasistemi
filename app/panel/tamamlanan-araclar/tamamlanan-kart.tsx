@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { tarihSaatYaz } from "@/lib/tarih";
 
 const para = new Intl.NumberFormat("tr-TR", {
@@ -23,124 +23,76 @@ type Props = {
   brand: string;
   model: string;
   customerName: string;
+  note: string | null;
   ustAdi: string;
   kayitTarihi: string;
   odemeTarihi: string | null;
   iscilik: number;
   brutKar: number;
+  paymentMethod: string | null;
   parts: Parca[];
+  ziyaretSayisi?: number;
+};
+
+const YONTEM_ETIKET: Record<string, { label: string; icon: string }> = {
+  NAKIT:       { label: "Nakit",       icon: "💵" },
+  HAVALE:      { label: "Havale",      icon: "🏦" },
+  KREDI_KARTI: { label: "Kredi Kartı", icon: "💳" },
+  FATURA:      { label: "Fatura",      icon: "🧾" },
+  ACIK_HESAP:  { label: "Açık Hesap",  icon: "📋" },
 };
 
 export default function TamamlananKart({
+  id,
   plate,
   brand,
   model,
   customerName,
+  note,
   ustAdi,
   kayitTarihi,
   odemeTarihi,
   iscilik,
   brutKar,
+  paymentMethod,
   parts,
+  ziyaretSayisi = 1,
 }: Props) {
-  const [acik, setAcik] = useState(false);
+  const yontem = paymentMethod ? YONTEM_ETIKET[paymentMethod] : null;
 
   return (
-    <div
-      className="rounded-2xl overflow-hidden shadow-sm"
-      style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
+    <Link
+      href={`/panel/tamamlanan-araclar/${id}`}
+      className="flex items-center gap-3 rounded-2xl overflow-hidden shadow-sm transition-colors px-4 py-3"
+      style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)", color: "inherit" }}
+      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--theme-surface-soft)"; }}
+      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--theme-surface)"; }}
     >
-      {/* ── Her zaman görünen başlık ─────────────────────────── */}
-      <button
-        type="button"
-        onClick={() => setAcik((v) => !v)}
-        className="w-full text-left p-4 transition-colors"
-        style={{ background: "transparent" }}
-        onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--theme-surface-soft)"; }}
-        onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {/* Sol: kimlik bilgileri */}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2 mb-0.5">
-              <span
-                className="text-xl font-black tracking-tight"
-                style={{ color: "var(--theme-text)" }}
-              >
-                {plate}
-              </span>
-              <span
-                className="rounded-full px-2 py-0.5 text-[10px] font-black"
-                style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
-              >
-                ✓ Tamamlandı
-              </span>
-            </div>
-            <p className="text-base font-semibold" style={{ color: "var(--theme-text)" }}>
-              {brand} {model}
-            </p>
-            <p className="text-sm" style={{ color: "var(--theme-muted)" }}>
-              {customerName}
-            </p>
-          </div>
-
-          {/* Sağ: istatistikler + chevron */}
-          <div className="flex items-center gap-5">
-            <div className="text-right">
-              <p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>İşçilik</p>
-              <p className="text-base font-bold" style={{ color: "var(--theme-text)" }}>{para.format(iscilik)}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-[10px] uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>Brüt Kâr</p>
-              <p className="text-base font-black" style={{ color: "var(--theme-accent)" }}>{para.format(brutKar)}</p>
-            </div>
-            <span style={{ color: "var(--theme-muted)", fontSize: 18, transition: "transform 0.2s", transform: acik ? "rotate(180deg)" : "rotate(0deg)", display: "inline-block" }}>
-              ▾
+      {/* Sol: tanımlayıcı bilgiler */}
+      <div className="min-w-0 flex-1">
+        {/* Satır 1: plaka + rozetler — aynı taban çizgisinde */}
+        <div className="flex flex-wrap items-baseline gap-2">
+          <span className="text-xl font-black tracking-tight font-mono leading-none" style={{ color: "var(--theme-text)" }}>
+            {plate}
+          </span>
+          <span className="rounded-full px-2 py-0.5 text-[10px] font-black leading-none" style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}>
+            ✓ Tamamlandı
+          </span>
+          {ziyaretSayisi > 1 && (
+            <span className="rounded-full px-2 py-0.5 text-[10px] font-semibold leading-none" style={{ background: "var(--theme-surface-soft)", color: "var(--theme-muted)", border: "1px solid var(--theme-border)" }}>
+              {ziyaretSayisi} ziyaret
             </span>
-          </div>
-        </div>
-      </button>
-
-      {/* ── Açılır detay ─────────────────────────────────────── */}
-      {acik && (
-        <div style={{ borderTop: "1px solid var(--theme-border)" }}>
-          {/* Meta bilgiler */}
-          <div className="px-4 pt-3 pb-2 flex flex-wrap gap-x-5 gap-y-0.5 text-xs" style={{ color: "var(--theme-muted)" }}>
-            <span>Usta: {ustAdi}</span>
-            <span>Kayıt: {tarihSaatYaz(kayitTarihi)}</span>
-            {odemeTarihi && <span>Ödeme: {tarihSaatYaz(odemeTarihi)}</span>}
-          </div>
-
-          {/* Parçalar */}
-          {parts.length > 0 ? (
-            <div className="px-4 pb-4">
-              <p className="py-2 text-[11px] font-black uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>
-                Kullanılan Parçalar ({parts.length})
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {parts.map((p) => (
-                  <div
-                    key={p.id}
-                    className="rounded-lg px-2.5 py-1.5 text-xs"
-                    style={{ background: "var(--theme-surface-soft)", border: "1px solid var(--theme-border)" }}
-                  >
-                    <span className="font-semibold" style={{ color: "var(--theme-text)" }}>{p.name}</span>
-                    {p.number && <span style={{ color: "var(--theme-muted)" }}> #{p.number}</span>}
-                    {p.quantity > 1 && <span style={{ color: "var(--theme-muted)" }}> ×{p.quantity}</span>}
-                    {p.sellPrice != null && (
-                      <span style={{ color: "var(--theme-accent)", marginLeft: 4 }}>
-                        {para.format(Number(p.sellPrice) * p.quantity)}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <p className="px-4 pb-4 text-xs" style={{ color: "var(--theme-muted)" }}>Parça kaydedilmemiş.</p>
           )}
         </div>
-      )}
-    </div>
+        {/* Satır 2+3: marka/model ve müşteri — yakın aralıklı */}
+        <div className="mt-1.5 flex flex-col gap-0.5">
+          <p className="text-sm font-semibold leading-tight" style={{ color: "var(--theme-text)" }}>{brand} {model}</p>
+          <p className="text-xs leading-tight" style={{ color: "var(--theme-muted)" }}>{customerName}</p>
+        </div>
+      </div>
+
+      {/* Sağ: ok — dikey ortada */}
+      <span className="shrink-0 text-lg" style={{ color: "var(--theme-muted)" }}>›</span>
+    </Link>
   );
 }

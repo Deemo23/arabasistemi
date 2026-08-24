@@ -28,7 +28,7 @@ const PARCA_TURLERI = [
   "Aydınlatma", "Lastik / Jant", "Filtre", "Diğer",
 ];
 
-const INP = "rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white focus:border-zinc-400 w-full";
+const INP = "rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white focus:border-zinc-400 w-full uppercase-input";
 
 export default function ParcaEkleForm({
   aracId,
@@ -49,31 +49,21 @@ export default function ParcaEkleForm({
   const [state, formAction, beklemede] = useActionState(action, undefined);
   const formRef = useRef<HTMLFormElement>(null);
 
-  // ── Seçili stok satırı ──────────────────────────────────────────────
   const [seciliStok, setSeciliStok] = useState<Stok | null>(null);
-
-  // ── Parça adı autocomplete ──────────────────────────────────────────
   const [parcaAdi, setParcaAdi] = useState("");
   const [adOneriAcik, setAdOneriAcik] = useState(false);
   const parcaAdInputRef = useRef<HTMLInputElement>(null);
-
-  // ── Parça no autocomplete ───────────────────────────────────────────
   const [parcaNo, setParcaNo] = useState("");
   const [noOneriAcik, setNoOneriAcik] = useState(false);
   const parcaNoInputRef = useRef<HTMLInputElement>(null);
-
-  // ── Diğer alanlar (kontrollü) ───────────────────────────────────────
   const [marka, setMarka] = useState("");
   const [supplierId, setSupplierId] = useState("");
   const [parcaTuru, setParcaTuru] = useState("");
   const [adet, setAdet] = useState("");
-
-  // ── Fotoğraf ────────────────────────────────────────────────────────
   const [fotoUrl, setFotoUrl] = useState("");
   const [fotoYukleniyor, setFotoYukleniyor] = useState(false);
   const fotoInputRef = useRef<HTMLInputElement>(null);
 
-  // ── Stok seçilince alanları doldur ─────────────────────────────────
   function stokSec(stok: Stok) {
     setSeciliStok(stok);
     setParcaAdi("");
@@ -84,7 +74,6 @@ export default function ParcaEkleForm({
     setNoOneriAcik(false);
   }
 
-  // ── Parça no seçilince alanları doldur ─────────────────────────────
   function noSecimYap(stok: Stok) {
     setSeciliStok(stok);
     setParcaNo(stok.partNo ?? "");
@@ -95,7 +84,6 @@ export default function ParcaEkleForm({
     setAdOneriAcik(false);
   }
 
-  // ── Temizle ─────────────────────────────────────────────────────────
   function temizle() {
     setSeciliStok(null);
     setParcaAdi("");
@@ -109,9 +97,8 @@ export default function ParcaEkleForm({
     setTimeout(() => parcaAdInputRef.current?.focus(), 50);
   }
 
-  // ── Form submit sonrası sıfırla ─────────────────────────────────────
   useEffect(() => {
-    if (!state?.hata && state !== undefined) {
+    if (state?.basarili) {
       formRef.current?.reset();
       temizle();
       onBasari?.();
@@ -119,8 +106,8 @@ export default function ParcaEkleForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  // ── Parça adı öneri listesi ─────────────────────────────────────────
   const adOneriListesi = useMemo(() => {
+    if (basit) return []; // Usta panelinde parça adından öneri çıkmaz
     const q = parcaAdi.toLowerCase().trim();
     if (!q || seciliStok) return [];
     return stoklar
@@ -130,9 +117,8 @@ export default function ParcaEkleForm({
           (s.brand ?? "").toLowerCase().includes(q)
       )
       .slice(0, 8);
-  }, [parcaAdi, stoklar, seciliStok]);
+  }, [basit, parcaAdi, stoklar, seciliStok]);
 
-  // ── Parça no öneri listesi ──────────────────────────────────────────
   const noOneriListesi = useMemo(() => {
     const q = parcaNo.toLowerCase().trim();
     if (!q || seciliStok) return [];
@@ -145,7 +131,6 @@ export default function ParcaEkleForm({
       .slice(0, 8);
   }, [parcaNo, stoklar, seciliStok]);
 
-  // ── Fotoğraf yükleme ────────────────────────────────────────────────
   async function fotoSec(file: File) {
     setFotoYukleniyor(true);
     try {
@@ -216,11 +201,11 @@ export default function ParcaEkleForm({
                         .join(" · ")}
                     </span>
                   </div>
-                  <span className="shrink-0 text-xs text-zinc-500">
-                    {basit
-                      ? `${stok.quantity} adet`
-                      : `${Number(stok.sellPrice).toLocaleString("tr-TR")} TL · ${stok.quantity} adet`}
-                  </span>
+                  {!basit && (
+                    <span className="shrink-0 text-xs text-zinc-500">
+                      {`${Number(stok.sellPrice).toLocaleString("tr-TR")} TL · ${stok.quantity} adet`}
+                    </span>
+                  )}
                 </button>
               ))}
               <div className="border-t border-zinc-100 px-3 py-1.5 text-[11px] text-zinc-400">
@@ -238,7 +223,7 @@ export default function ParcaEkleForm({
               {!basit && seciliStok.brand && ` · ${seciliStok.brand}`}
               {seciliStok.partNo && ` · #${seciliStok.partNo}`}
               {!basit && ` · ${Number(seciliStok.sellPrice).toLocaleString("tr-TR")} TL`}
-              {" · "}{seciliStok.quantity} adet stokta
+              {!basit && ` · ${seciliStok.quantity} adet stokta`}
             </span>
             {/* Stok seçiliyse her zaman düşülür — kullanıcıya checkbox gösterilmez */}
             <input type="hidden" name="stoktanDus" value="on" />
@@ -287,9 +272,11 @@ export default function ParcaEkleForm({
                         {[stok.brand, `#${stok.partNo}`].filter(Boolean).join(" · ")}
                       </span>
                     </div>
-                    <span className="shrink-0 text-xs text-zinc-500">
-                      {stok.quantity} adet
-                    </span>
+                    {!basit && (
+                      <span className="shrink-0 text-xs text-zinc-500">
+                        {stok.quantity} adet
+                      </span>
+                    )}
                   </button>
                 ))}
                 <div className="border-t border-zinc-100 px-3 py-1.5 text-[11px] text-zinc-400">

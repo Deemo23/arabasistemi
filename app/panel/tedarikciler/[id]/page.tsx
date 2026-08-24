@@ -74,7 +74,14 @@ export default async function TedarikciDetayPage({
 
       <div className="rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="mb-3 text-sm font-bold text-zinc-800">Bilgileri Düzenle</h2>
-        <TedarikciDuzenleForm tedarikci={tedarikci} />
+        <TedarikciDuzenleForm tedarikci={{
+          id: tedarikci.id,
+          name: tedarikci.name,
+          phone: tedarikci.phone,
+          email: tedarikci.email,
+          address: tedarikci.address,
+          note: tedarikci.note,
+        }} />
       </div>
 
       <div className="overflow-hidden rounded-2xl bg-white shadow-sm">

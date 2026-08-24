@@ -110,7 +110,7 @@ function Alan({
         step={type === "number" ? "0.01" : undefined}
         defaultValue={defaultValue}
         required={required}
-        className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
+        className={`rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none${type !== "number" ? " uppercase-input" : ""}`}
       />
     </div>
   );

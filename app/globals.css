@@ -324,6 +324,16 @@ button {
   cursor: pointer;
 }
 
+/* Büyük harf zorunlu input'lar */
+input.uppercase-input,
+textarea.uppercase-input {
+  text-transform: uppercase;
+}
+input.uppercase-input::placeholder,
+textarea.uppercase-input::placeholder {
+  text-transform: none;
+}
+
 button:disabled {
   cursor: not-allowed;
 }

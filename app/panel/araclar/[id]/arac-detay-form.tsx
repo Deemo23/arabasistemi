@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useTransition, useState } from "react";
+import { useActionState, useTransition, useState, useEffect, useRef } from "react";
 import {
   aracGuncelle,
   aracSil,
@@ -23,9 +23,11 @@ type Parca = {
   number: string | null;
   brand?: string | null;
   partType?: string | null;
+  supplierName?: string | null;
   quantity?: number;
   buyPrice?: number | null;
   sellPrice?: number | null;
+  discount?: number | null;
   stockItemId?: string | null;
   photoUrl?: string | null;
   createdAt?: string | null;
@@ -112,17 +114,21 @@ export default function AracDetayForm({
   );
 }
 
-// ParcaEkleForm artık ayrı dosyada: parca-ekle-form.tsx
-
 export function ParcaListesi({
   aracId,
   parcalar,
   fiyatGoster = true,
+  silmeGoster = true,
+  fiyatDuzenleGoster = false,
 }: {
   aracId: string;
   parcalar: Parca[];
   /** false: usta görünümü — fiyat/marka/tür bilgileri gizlenir */
   fiyatGoster?: boolean;
+  /** false: Sil butonu gizlenir (ödeme/tamamlandı aşaması) */
+  silmeGoster?: boolean;
+  /** true: fiyatlandırma aşamasında fiyat/iskonto düzenlenebilir */
+  fiyatDuzenleGoster?: boolean;
 }) {
   if (parcalar.length === 0) {
     return <p className="text-xs text-zinc-500">Henüz parça yok.</p>;
@@ -159,26 +165,35 @@ export function ParcaListesi({
                 <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>
                   {(fiyatGoster ? [parca.brand, parca.partType] : []).filter(Boolean).join(" · ")}
                 </p>
-                {fiyatGoster && parca.stockItemId && (
+                {fiyatGoster && (
                   <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>
-                    {parca.buyPrice != null || parca.sellPrice != null
-                      ? `${parca.buyPrice != null ? `Alış ${Number(parca.buyPrice).toLocaleString("tr-TR")}` : ""}${
-                          parca.buyPrice != null && parca.sellPrice != null ? " / " : ""
-                        }${parca.sellPrice != null ? `Satış ${Number(parca.sellPrice).toLocaleString("tr-TR")}` : ""} TL`
-                      : "Fiyat yok"}
+                    {(() => {
+                      const satis = parca.sellPrice != null ? Number(parca.sellPrice) * (parca.quantity ?? 1) : null;
+                      const iskonto = parca.discount != null ? Number(parca.discount) : 0;
+                      const net = satis != null ? Math.max(0, satis - iskonto) : null;
+                      if (satis == null) return "Fiyat girilmedi";
+                      if (iskonto > 0) {
+                        return `${satis.toLocaleString("tr-TR")} TL — iskonto ${iskonto.toLocaleString("tr-TR")} TL = Net ${net!.toLocaleString("tr-TR")} TL`;
+                      }
+                      return `${satis.toLocaleString("tr-TR")} TL`;
+                    })()}
                   </p>
                 )}
               </div>
             </div>
-            <ParcaSilButonu aracId={aracId} parcaId={parca.id} />
+            {silmeGoster && <ParcaSilButonu aracId={aracId} parcaId={parca.id} />}
           </div>
 
-          {/* Stoktan gelmeyen parçaların fiyatı düzenlenebilir */}
-          {fiyatGoster && !parca.stockItemId && (
+          {/* Fiyat/iskonto — sadece fiyatlandırma aşamasında */}
+          {fiyatDuzenleGoster && (
             <ParcaFiyatDuzenle
               aracId={aracId}
               parcaId={parca.id}
               mevcutSellPrice={parca.sellPrice ?? null}
+              mevcutDiscount={parca.discount ?? null}
+              mevcutBuyPrice={parca.buyPrice ?? null}
+              mevcutNereden={parca.supplierName ?? parca.brand ?? null}
+              stoktan={!!parca.stockItemId}
             />
           )}
         </li>
@@ -191,73 +206,142 @@ function ParcaFiyatDuzenle({
   aracId,
   parcaId,
   mevcutSellPrice,
+  mevcutDiscount,
+  mevcutBuyPrice,
+  mevcutNereden,
+  stoktan,
 }: {
   aracId: string;
   parcaId: string;
   mevcutSellPrice: number | null;
+  mevcutDiscount: number | null;
+  mevcutBuyPrice: number | null;
+  mevcutNereden: string | null;
+  stoktan: boolean;
 }) {
-  const [deger, setDeger] = useState(
-    mevcutSellPrice != null ? String(mevcutSellPrice) : ""
-  );
-  const [beklemede, startTransition] = useTransition();
-  const [mesaj, setMesaj] = useState<{ tip: "ok" | "hata"; metin: string } | null>(null);
+  const [fiyat, setFiyat] = useState(mevcutSellPrice != null ? String(mevcutSellPrice) : "");
+  const [iskonto, setIskonto] = useState(mevcutDiscount != null ? String(mevcutDiscount) : "");
+  const [alis, setAlis] = useState(mevcutBuyPrice != null ? String(mevcutBuyPrice) : "");
+  const [nereden, setNereden] = useState(mevcutNereden ?? "");
+  const [durum, setDurum] = useState<"bos" | "kaydediliyor" | "kaydedildi" | "hata">("bos");
+  const [hata, setHata] = useState("");
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [, startTransition] = useTransition();
 
-  function kaydet() {
-    const sayi = parseFloat(deger.replace(",", "."));
-    if (isNaN(sayi) || sayi < 0) {
-      setMesaj({ tip: "hata", metin: "Geçerli bir tutar girin." });
-      return;
-    }
-    setMesaj(null);
-    startTransition(async () => {
-      const sonuc = await parcaFiyatGuncelle(aracId, parcaId, sayi);
-      if (sonuc.hata) {
-        setMesaj({ tip: "hata", metin: sonuc.hata });
-      } else {
-        setMesaj({ tip: "ok", metin: "Kaydedildi." });
+  function kaydetDebounced(yeniFiyat: string, yeniIskonto: string, yeniAlis: string, yeniNereden: string) {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      const fiyatSayi = yeniFiyat ? parseFloat(yeniFiyat.replace(",", ".")) : null;
+      const iskontoSayi = yeniIskonto ? parseFloat(yeniIskonto.replace(",", ".")) : 0;
+      const alisSayi = yeniAlis ? parseFloat(yeniAlis.replace(",", ".")) : null;
+
+      if (!stoktan) {
+        if (fiyatSayi === null || isNaN(fiyatSayi) || fiyatSayi < 0) {
+          setDurum("hata"); setHata("Satış fiyatı zorunlu."); return;
+        }
+        if (alisSayi === null || isNaN(alisSayi) || alisSayi < 0) {
+          setDurum("hata"); setHata("Alış fiyatı zorunlu."); return;
+        }
+        if (!yeniNereden.trim()) {
+          setDurum("hata"); setHata("Nereden alındığı zorunlu."); return;
+        }
       }
-    });
+      if (isNaN(iskontoSayi) || iskontoSayi < 0) {
+        setDurum("hata"); setHata("Geçerli iskonto girin."); return;
+      }
+
+      setDurum("kaydediliyor");
+      setHata("");
+      startTransition(async () => {
+        const sonuc = await parcaFiyatGuncelle(
+          aracId,
+          parcaId,
+          stoktan ? null : fiyatSayi,
+          iskontoSayi,
+          stoktan ? null : alisSayi,
+          stoktan ? null : yeniNereden.trim()
+        );
+        if (sonuc.hata) {
+          setDurum("hata");
+          setHata(sonuc.hata);
+        } else {
+          setDurum("kaydedildi");
+          setTimeout(() => setDurum("bos"), 2000);
+        }
+      });
+    }, 800);
   }
+
+  const INP2 = "rounded-md px-2 py-1 text-sm outline-none";
+  const INP2_W = "w-28 " + INP2;
+  const INP2_WL = "w-40 " + INP2;
+  const inpStyle = { border: "1px solid var(--theme-border)", background: "var(--theme-surface)", color: "var(--theme-text)" };
+  const inpRequired = { border: "1px solid #ef4444", background: "var(--theme-surface)", color: "var(--theme-text)" };
 
   return (
     <div
-      className="flex flex-wrap items-center gap-2 pt-1.5"
+      className="flex flex-wrap gap-x-4 gap-y-2 pt-2 mt-1"
       style={{ borderTop: "1px solid var(--theme-border)" }}
     >
-      <p className="text-[11px] font-semibold shrink-0" style={{ color: "var(--theme-muted)" }}>
-        Satış fiyatı (₺):
-      </p>
-      <input
-        type="text"
-        inputMode="decimal"
-        value={deger}
-        onChange={(e) => { setDeger(e.target.value); setMesaj(null); }}
-        placeholder="örn: 450"
-        className="w-28 rounded-md px-2 py-1 text-sm outline-none"
-        style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface)", color: "var(--theme-text)" }}
-      />
-      {deger && (
-        <p className="text-[11px] shrink-0" style={{ color: "var(--theme-muted)" }}>
-          = {para.format(parseFloat(deger.replace(",", ".")) || 0)}
-        </p>
+      {/* Stoktan gelmeyen parçalar için zorunlu alanlar */}
+      {!stoktan && (
+        <>
+          <div className="flex items-center gap-1.5">
+            <p className="text-[11px] font-semibold shrink-0" style={{ color: "var(--theme-muted)" }}>
+              Satış (₺) *
+            </p>
+            <input
+              type="text" inputMode="decimal" value={fiyat}
+              onChange={(e) => { setFiyat(e.target.value); setDurum("bos"); kaydetDebounced(e.target.value, iskonto, alis, nereden); }}
+              placeholder="zorunlu"
+              className={INP2_W}
+              style={!fiyat ? inpRequired : inpStyle}
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <p className="text-[11px] font-semibold shrink-0" style={{ color: "var(--theme-muted)" }}>
+              Alış (₺) *
+            </p>
+            <input
+              type="text" inputMode="decimal" value={alis}
+              onChange={(e) => { setAlis(e.target.value); setDurum("bos"); kaydetDebounced(fiyat, iskonto, e.target.value, nereden); }}
+              placeholder="zorunlu"
+              className={INP2_W}
+              style={!alis ? inpRequired : inpStyle}
+            />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <p className="text-[11px] font-semibold shrink-0" style={{ color: "var(--theme-muted)" }}>
+              Nereden *
+            </p>
+            <input
+              type="text" value={nereden}
+              onChange={(e) => { setNereden(e.target.value); setDurum("bos"); kaydetDebounced(fiyat, iskonto, alis, e.target.value); }}
+              placeholder="tedarikçi / mağaza"
+              className={INP2_WL}
+              style={!nereden.trim() ? inpRequired : inpStyle}
+            />
+          </div>
+        </>
       )}
-      <button
-        type="button"
-        disabled={beklemede}
-        onClick={kaydet}
-        className="rounded-md px-2.5 py-1 text-xs font-semibold transition hover:opacity-80 disabled:opacity-60"
-        style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
-      >
-        {beklemede ? "..." : "Kaydet"}
-      </button>
-      {mesaj && (
-        <p
-          className="text-[11px] font-semibold"
-          style={{ color: mesaj.tip === "ok" ? "var(--theme-accent)" : "#ef4444" }}
-        >
-          {mesaj.metin}
+
+      {/* İskonto — tüm parçalara (opsiyonel) */}
+      <div className="flex items-center gap-1.5">
+        <p className="text-[11px] font-semibold shrink-0" style={{ color: "var(--theme-muted)" }}>
+          İskonto (₺)
         </p>
-      )}
+        <input
+          type="text" inputMode="decimal" value={iskonto}
+          onChange={(e) => { setIskonto(e.target.value); setDurum("bos"); kaydetDebounced(fiyat, e.target.value, alis, nereden); }}
+          placeholder="0"
+          className={INP2_W}
+          style={inpStyle}
+        />
+      </div>
+
+      {durum === "kaydediliyor" && <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>Kaydediliyor...</p>}
+      {durum === "kaydedildi" && <p className="text-[11px] font-semibold" style={{ color: "var(--theme-accent)" }}>✓ Kaydedildi</p>}
+      {durum === "hata" && <p className="text-[11px] font-semibold" style={{ color: "#ef4444" }}>{hata}</p>}
     </div>
   );
 }

@@ -11,6 +11,7 @@ type Arac = {
   brand: string;
   model: string;
   customerName: string;
+  note: string | null;
   status: string;
   createdAt: string;
   finishedAt: string | null;
@@ -20,8 +21,17 @@ type Arac = {
   paidAmount: number | null;
   discount: number | null;
   collectedAmount: number | null;
+  paymentMethod: string | null;
   ustAdi: string;
 };
+
+const ODEME_FILTRELERI = [
+  { value: "NAKIT",       label: "Nakit",       icon: "💵" },
+  { value: "HAVALE",      label: "Havale",       icon: "🏦" },
+  { value: "KREDI_KARTI", label: "Kredi Kartı",  icon: "💳" },
+  { value: "FATURA",      label: "Fatura",       icon: "🧾" },
+  { value: "ACIK_HESAP",  label: "Açık Hesap",   icon: "📋" },
+] as const;
 
 type Sekme = "beklemede" | "fiyatlandirma" | "odeme";
 
@@ -54,8 +64,7 @@ export default function AraclarSekmeler({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [arama, setArama] = useState(aramaBaslangic);
-  // Ödeme filtresi: null = hepsi, "kismi" = kısmen ödenmiş, "odenmemis" = hiç ödeme yok
-  const [odemeFiltre, setOdemeFiltre] = useState<"kismi" | "odenmemis" | null>(null);
+  const [odemeFiltre, setOdemeFiltre] = useState<string | null>(null);
 
   const listeler: Record<Sekme, Arac[]> = { beklemede, fiyatlandirma, odeme };
 
@@ -70,15 +79,9 @@ export default function AraclarSekmeler({
           .includes(q)
       );
     }
-    // Ödeme sekmesinde ekstra filtre
+    // Ödeme sekmesinde ödeme yöntemi filtresi
     if (aktifSekme === "odeme" && odemeFiltre) {
-      liste = liste.filter((a) => {
-        const netTutar = Math.max(0, (a.paidAmount ?? 0) - (a.discount ?? 0));
-        const toplanan = a.collectedAmount ?? 0;
-        if (odemeFiltre === "kismi") return toplanan > 0 && toplanan < netTutar;
-        if (odemeFiltre === "odenmemis") return toplanan === 0;
-        return true;
-      });
+      liste = liste.filter((a) => a.paymentMethod === odemeFiltre);
     }
     return liste;
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -157,32 +160,23 @@ export default function AraclarSekmeler({
 
           {/* Ödeme sekmesine özel filtre butonları */}
           {aktifSekme === "odeme" && (
-            <>
-              <button
-                type="button"
-                onClick={() => setOdemeFiltre(odemeFiltre === "kismi" ? null : "kismi")}
-                className="shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition hover:opacity-80"
-                style={
-                  odemeFiltre === "kismi"
-                    ? { background: "#ef4444", color: "#fff", border: "1px solid #ef4444" }
-                    : { background: "var(--theme-surface-soft)", color: "var(--theme-muted)", border: "1px solid var(--theme-border)" }
-                }
-              >
-                Kısmen Ödenmiş
-              </button>
-              <button
-                type="button"
-                onClick={() => setOdemeFiltre(odemeFiltre === "odenmemis" ? null : "odenmemis")}
-                className="shrink-0 rounded-xl px-3 py-2 text-xs font-bold transition hover:opacity-80"
-                style={
-                  odemeFiltre === "odenmemis"
-                    ? { background: "var(--theme-accent)", color: "#0d0d0d", border: "1px solid var(--theme-accent)" }
-                    : { background: "var(--theme-surface-soft)", color: "var(--theme-muted)", border: "1px solid var(--theme-border)" }
-                }
-              >
-                Ödenmemiş
-              </button>
-            </>
+            <div className="flex flex-wrap gap-1.5">
+              {ODEME_FILTRELERI.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  onClick={() => setOdemeFiltre(odemeFiltre === f.value ? null : f.value)}
+                  className="shrink-0 rounded-xl px-2.5 py-1.5 text-xs font-bold transition hover:opacity-80"
+                  style={
+                    odemeFiltre === f.value
+                      ? { background: "var(--theme-accent)", color: "#0d0d0d", border: "1px solid var(--theme-accent)" }
+                      : { background: "var(--theme-surface-soft)", color: "var(--theme-muted)", border: "1px solid var(--theme-border)" }
+                  }
+                >
+                  {f.icon} {f.label}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
@@ -224,6 +218,11 @@ export default function AraclarSekmeler({
                     <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
                       {arac.brand} {arac.model} · {arac.customerName}
                     </p>
+                    {arac.note && (
+                      <p className="text-[11px] italic" style={{ color: "var(--theme-muted)" }}>
+                        {arac.note}
+                      </p>
+                    )}
                     <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>
                       {arac.ustAdi} · {tarihSaatYaz(arac.createdAt)}
                     </p>

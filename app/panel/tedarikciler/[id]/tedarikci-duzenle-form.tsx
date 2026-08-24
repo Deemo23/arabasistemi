@@ -33,7 +33,7 @@ export default function TedarikciDuzenleForm({ tedarikci }: { tedarikci: Tedarik
             name="note"
             rows={2}
             defaultValue={tedarikci.note ?? ""}
-            className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
+            className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none uppercase-input"
           />
         </div>
 
@@ -95,7 +95,7 @@ function Alan({
         type={type}
         required={required}
         defaultValue={defaultValue}
-        className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
+        className={`rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none${type !== "email" ? " uppercase-input" : ""}`}
       />
     </div>
   );

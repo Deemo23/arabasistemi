@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import Link from "next/link";
 
 const para = new Intl.NumberFormat("tr-TR", {
   style: "currency",
@@ -18,19 +17,36 @@ type Arac = {
   labor: number;
   collectedAmount: number;
   discount: number;
-  parcaSatisi: number;
+  stokParcaSatisi: number;
+  stokDisiParcaSatisi: number;
+  stokDisiGider: number;
   paidAt: string | null;
+  paymentMethod: string | null;
   ustAdi: string;
 };
 
-function donemFiltrele<T extends { paidAt?: string | null }>(
+type KasaSatis = {
+  amount: number;
+  paymentMethod: string;
+  createdAt: string;
+};
+
+const ODEME_YONTEMLERI: { key: string; label: string; renk: string }[] = [
+  { key: "NAKIT", label: "Nakit", renk: "var(--theme-accent)" },
+  { key: "HAVALE", label: "Havale", renk: "#63b3ed" },
+  { key: "KREDI_KARTI", label: "Kredi Kartı", renk: "#b794f4" },
+  { key: "FATURA", label: "Fatura", renk: "#fc8181" },
+  { key: "ACIK_HESAP", label: "Açık Hesap", renk: "#f6ad55" },
+];
+
+function donemFiltrele<T extends { paidAt?: string | null; createdAt?: string }>(
   liste: T[],
   bas: Date | null,
   bit: Date | null
 ): T[] {
   if (!bas && !bit) return liste;
   return liste.filter((item) => {
-    const tarihStr = item.paidAt;
+    const tarihStr = "paidAt" in item ? item.paidAt : item.createdAt;
     if (!tarihStr) return false;
     const t = new Date(tarihStr);
     if (bas && t < bas) return false;
@@ -39,38 +55,94 @@ function donemFiltrele<T extends { paidAt?: string | null }>(
   });
 }
 
-function tarihYaz(iso: string) {
-  const d = new Date(iso);
-  return `${d.getDate().toString().padStart(2, "0")}.${(d.getMonth() + 1)
-    .toString()
-    .padStart(2, "0")}.${d.getFullYear()}`;
+function KpiKart({ baslik, deger, aciklama, renk, cerceve, ustCizgi, soluk }: {
+  baslik: string;
+  deger: string;
+  aciklama?: string;
+  renk?: string;
+  cerceve?: string;
+  ustCizgi?: string;
+  soluk?: boolean;
+}) {
+  return (
+    <div
+      className="flex flex-col gap-1.5 rounded-2xl p-5"
+      style={{
+        background: soluk ? "var(--theme-surface)" : "var(--theme-surface)",
+        border: cerceve ?? "1px solid var(--theme-border)",
+        borderTop: ustCizgi ? `3px solid ${ustCizgi}` : cerceve ? undefined : "1px solid var(--theme-border)",
+        opacity: soluk ? 0.55 : 1,
+      }}
+    >
+      <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>{baslik}</p>
+      <p
+        className="font-black leading-none"
+        style={{
+          color: soluk ? "var(--theme-muted)" : (renk ?? "var(--theme-text)"),
+          fontSize: "clamp(1.25rem, 2.5vw, 1.75rem)",
+          letterSpacing: "-0.02em",
+        }}
+      >
+        {deger}
+      </p>
+      {aciklama && <p className="text-[11px] leading-snug" style={{ color: "var(--theme-muted)" }}>{aciklama}</p>}
+    </div>
+  );
 }
 
-export default function CiroDashboard({ araclar, toplamGider }: { araclar: Arac[]; toplamGider: number }) {
+export default function CiroDashboard({
+  araclar,
+  toplamGider,
+  kasaSatislari = [],
+}: {
+  araclar: Arac[];
+  toplamGider: number;
+  kasaSatislari?: KasaSatis[];
+}) {
   const bugun = new Date();
-  const buAyBaslangic = new Date(bugun.getFullYear(), bugun.getMonth(), 1)
-    .toISOString()
-    .slice(0, 10);
-
+  const buAyBaslangic = new Date(bugun.getFullYear(), bugun.getMonth(), 1).toISOString().slice(0, 10);
   const [donemBaslangic, setDonemBaslangic] = useState(buAyBaslangic);
   const [donemBitis, setDonemBitis] = useState("");
 
   const bas = donemBaslangic ? new Date(donemBaslangic) : null;
   const bit = donemBitis ? new Date(donemBitis + "T23:59:59") : null;
 
-  const filtreliAraclar = useMemo(
-    () => donemFiltrele(araclar, bas, bit),
-    [araclar, bas, bit]
+  const fa = useMemo(() => donemFiltrele(araclar, bas, bit), [araclar, bas, bit]);
+  const fk = useMemo(
+    () => kasaSatislari.filter((k) => {
+      const t = new Date(k.createdAt);
+      if (bas && t < bas) return false;
+      if (bit && t > bit) return false;
+      return true;
+    }),
+    [kasaSatislari, bas, bit]
   );
 
-  // Brüt kâr = her araçtan alınan para toplamı (collectedAmount)
-  const brutKar = useMemo(
-    () => filtreliAraclar.reduce((t, v) => t + v.collectedAmount, 0),
-    [filtreliAraclar]
-  );
+  // ── Tahsilat hesapları ───────────────────────────────────────────
+  const iscilik = useMemo(() => fa.reduce((t, v) => t + Math.max(0, v.labor - v.discount), 0), [fa]);
+  const stokParca = useMemo(() => fa.reduce((t, v) => t + v.stokParcaSatisi, 0), [fa]);
+  const stokDisiParca = useMemo(() => fa.reduce((t, v) => t + v.stokDisiParcaSatisi, 0), [fa]);
+  const kasaGelir = useMemo(() => fk.reduce((t, k) => t + k.amount, 0), [fk]);
+  const brutKar = iscilik + stokParca + stokDisiParca + kasaGelir;
 
-  const gider = toplamGider;
-  const netKar = brutKar - gider;
+  // ── Gider hesapları ──────────────────────────────────────────────
+  const stokDisiGider = useMemo(() => fa.reduce((t, v) => t + v.stokDisiGider, 0), [fa]);
+  const toplamGiderFinal = toplamGider + stokDisiGider;
+  const netKar = brutKar - toplamGiderFinal;
+
+  // ── Ödeme yöntemi ────────────────────────────────────────────────
+  const odemeMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const v of fa) {
+      const y = v.paymentMethod ?? "DIGER";
+      map[y] = (map[y] ?? 0) + v.collectedAmount;
+    }
+    for (const k of fk) {
+      const y = k.paymentMethod ?? "NAKIT";
+      map[y] = (map[y] ?? 0) + k.amount;
+    }
+    return map;
+  }, [fa, fk]);
 
   const hizliDonem = (ay: number) => {
     const simdi = new Date();
@@ -79,217 +151,150 @@ export default function CiroDashboard({ araclar, toplamGider }: { araclar: Arac[
     setDonemBitis(simdi.toISOString().slice(0, 10));
   };
 
+  const INP = "rounded-lg px-3 py-2 text-sm outline-none";
+  const INP_STYLE = { border: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)", color: "var(--theme-text)" };
+  const BTN_STYLE = { border: "1px solid var(--theme-border)", color: "var(--theme-muted)", background: "var(--theme-surface-soft)" };
+
+  const ODEME_IKONLAR: Record<string, string> = {
+    NAKIT: "💵", HAVALE: "🏦", KREDI_KARTI: "💳", FATURA: "🧾", ACIK_HESAP: "📋",
+  };
+  const ODEME_BG: Record<string, string> = {
+    NAKIT: "rgba(245,197,24,0.08)",
+    HAVALE: "rgba(99,179,237,0.08)",
+    KREDI_KARTI: "rgba(183,148,244,0.08)",
+    FATURA: "rgba(252,129,129,0.08)",
+    ACIK_HESAP: "rgba(246,173,85,0.08)",
+  };
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-7">
       {/* Başlık */}
       <div>
         <p className="text-xs font-bold" style={{ color: "var(--theme-muted)" }}>Finans</p>
         <h1 className="text-xl font-black" style={{ color: "var(--theme-text)" }}>Cari Ekstre</h1>
         <p className="mt-0.5 text-xs" style={{ color: "var(--theme-muted)" }}>
-          Tamamlanan araçların brüt kâr ve net kâr özeti
+          Tamamlanan araçların gelir ve kâr özeti
         </p>
       </div>
 
-      {/* Dönem filtresi */}
+      {/* Dönem filtresi — hafif farklı bg ile filtre bölgesi hissi */}
       <div
         className="flex flex-wrap items-end gap-3 rounded-2xl p-4"
-        style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
+        style={{
+          background: "var(--theme-surface-soft)",
+          border: "1px solid var(--theme-border)",
+          borderBottom: "2px solid var(--theme-border)",
+        }}
       >
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold" style={{ color: "var(--theme-muted)" }}>Başlangıç</label>
-          <input
-            type="date"
-            value={donemBaslangic}
-            onChange={(e) => setDonemBaslangic(e.target.value)}
-            className="rounded-lg px-3 py-2 text-sm outline-none"
-            style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)", color: "var(--theme-text)" }}
-          />
+          <input type="date" value={donemBaslangic} onChange={(e) => setDonemBaslangic(e.target.value)} className={INP} style={INP_STYLE} />
         </div>
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold" style={{ color: "var(--theme-muted)" }}>Bitiş</label>
-          <input
-            type="date"
-            value={donemBitis}
-            onChange={(e) => setDonemBitis(e.target.value)}
-            className="rounded-lg px-3 py-2 text-sm outline-none"
-            style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)", color: "var(--theme-text)" }}
-          />
+          <input type="date" value={donemBitis} onChange={(e) => setDonemBitis(e.target.value)} className={INP} style={INP_STYLE} />
         </div>
         <div className="flex flex-wrap gap-2">
-          {[
-            { label: "Bu ay", fn: () => hizliDonem(0) },
-            { label: "3 ay", fn: () => hizliDonem(3) },
-            { label: "6 ay", fn: () => hizliDonem(6) },
-            { label: "1 yıl", fn: () => hizliDonem(12) },
-          ].map((b) => (
-            <button
-              key={b.label}
-              onClick={b.fn}
-              className="rounded-lg px-3 py-2 text-xs font-semibold transition hover:opacity-80"
-              style={{ border: "1px solid var(--theme-border)", color: "var(--theme-muted)", background: "var(--theme-surface-soft)" }}
-            >
-              {b.label}
-            </button>
+          {[{ label: "Bu ay", ay: 0 }, { label: "3 ay", ay: 3 }, { label: "6 ay", ay: 6 }, { label: "1 yıl", ay: 12 }].map((b) => (
+            <button key={b.label} onClick={() => hizliDonem(b.ay)} className="rounded-lg px-3 py-2 text-xs font-semibold transition hover:opacity-80" style={BTN_STYLE}>{b.label}</button>
           ))}
-          <button
-            onClick={() => { setDonemBaslangic(""); setDonemBitis(""); }}
-            className="rounded-lg px-3 py-2 text-xs font-semibold transition hover:opacity-80"
-            style={{ border: "1px solid var(--theme-border)", color: "var(--theme-muted)", background: "var(--theme-surface-soft)" }}
-          >
-            Tümü
-          </button>
+          <button onClick={() => { setDonemBaslangic(""); setDonemBitis(""); }} className="rounded-lg px-3 py-2 text-xs font-semibold transition hover:opacity-80" style={BTN_STYLE}>Tümü</button>
         </div>
       </div>
 
-      {/* ── 3 büyük KPI ── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {/* Brüt Kâr */}
-        <div
-          className="flex flex-col gap-1 rounded-2xl p-5"
-          style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
-        >
-          <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>
-            Brüt Kâr
-          </p>
-          <p className="text-3xl font-black" style={{ color: "var(--theme-accent)" }}>
-            {para.format(brutKar)}
-          </p>
-          <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
-            {filtreliAraclar.length} araçtan alınan toplam
-          </p>
-        </div>
-
-        {/* Gider */}
-        <div
-          className="flex flex-col gap-1 rounded-2xl p-5"
-          style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
-        >
-          <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>
-            Gider
-          </p>
-          <p className="text-3xl font-black" style={{ color: "#ef4444" }}>
-            {para.format(gider)}
-          </p>
-          <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
-            Kayıtlı faturalar toplamı
-          </p>
-        </div>
-
-        {/* Net Kâr */}
-        <div
-          className="flex flex-col gap-1 rounded-2xl p-5"
-          style={{
-            background: "var(--theme-surface)",
-            border: `2px solid ${netKar >= 0 ? "var(--theme-accent)" : "#ef4444"}`,
-          }}
-        >
-          <p className="text-[11px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>
-            Net Kâr
-          </p>
-          <p
-            className="text-3xl font-black"
-            style={{ color: netKar >= 0 ? "var(--theme-accent)" : "#ef4444" }}
-          >
-            {para.format(netKar)}
-          </p>
-          <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
-            Brüt Kâr − Gider
-          </p>
+      {/* ── Tahsilat kırılımı (ikincil, nötr kartlar) ── */}
+      <div>
+        <h2 className="mb-3 text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Tahsilat Kırılımı</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiKart baslik="İşçilik" deger={para.format(iscilik)} aciklama={`${fa.length} araçtan (iskonto düşülmüş)`} soluk={iscilik === 0} />
+          <KpiKart baslik="Stok Parça Satışı" deger={para.format(stokParca)} aciklama="Stoktan çekilen parçalar" soluk={stokParca === 0} />
+          <KpiKart baslik="Stok Dışı Parça Satışı" deger={para.format(stokDisiParca)} aciklama="Elle eklenen parçalar" soluk={stokDisiParca === 0} />
+          <KpiKart baslik="Kasa Müşterisi" deger={para.format(kasaGelir)} aciklama={`${fk.length} işlemden`} soluk={kasaGelir === 0} />
         </div>
       </div>
 
-      {/* ── Araç tablosu ── */}
-      <div
-        className="overflow-hidden rounded-2xl"
-        style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
-      >
-        <div
-          className="flex items-center justify-between px-5 py-3"
-          style={{ borderBottom: "1px solid var(--theme-border)" }}
-        >
-          <h2 className="text-sm font-black" style={{ color: "var(--theme-text)" }}>
-            Araç Gelirleri ({filtreliAraclar.length})
-          </h2>
-          <span className="text-xs font-bold" style={{ color: "var(--theme-accent)" }}>
-            {para.format(brutKar)}
-          </span>
-        </div>
-
-        {filtreliAraclar.length === 0 ? (
-          <p className="p-8 text-center text-sm" style={{ color: "var(--theme-muted)" }}>
-            Seçilen dönemde tamamlanmış araç yok.
-          </p>
-        ) : (
-          <div>
-            {/* Tablo başlığı */}
-            <div
-              className="grid px-5 py-2 text-[10px] font-black uppercase tracking-widest"
-              style={{
-                gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
-                color: "var(--theme-muted)",
-                borderBottom: "1px solid var(--theme-border)",
-              }}
-            >
-              <span>Plaka / Müşteri</span>
-              <span>Usta</span>
-              <span>İşçilik</span>
-              <span>Brüt Kâr</span>
-              <span>Tarih</span>
-            </div>
-
-            {[...filtreliAraclar]
-              .sort((a, b) => b.collectedAmount - a.collectedAmount)
-              .map((v, i) => (
-                <Link
-                  key={v.id}
-                  href={`/panel/araclar/${v.id}`}
-                  className="grid px-5 py-3 text-sm transition-colors"
-                  style={{
-                    gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
-                    borderBottom: i < filtreliAraclar.length - 1 ? "1px solid var(--theme-border)" : "none",
-                    color: "var(--theme-text)",
-                  }}
-                  onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--theme-surface-soft)"; }}
-                  onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-                >
-                  <div>
-                    <p className="font-bold">{v.plate}</p>
-                    <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
-                      {v.customerName} · {v.brand} {v.model}
-                    </p>
-                  </div>
-                  <p className="text-xs self-center" style={{ color: "var(--theme-muted)" }}>{v.ustAdi}</p>
-                  <p className="text-xs self-center font-semibold" style={{ color: "var(--theme-text)" }}>
-                    {para.format(v.labor)}
-                  </p>
-                  <p className="font-black self-center" style={{ color: "var(--theme-accent)" }}>
-                    {para.format(v.collectedAmount)}
-                  </p>
-                  <p className="text-xs self-center" style={{ color: "var(--theme-muted)" }}>
-                    {v.paidAt ? tarihYaz(v.paidAt) : "—"}
-                  </p>
-                </Link>
-              ))}
-
-            {/* Toplam satırı */}
-            <div
-              className="grid px-5 py-3 font-black text-sm"
-              style={{
-                gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr",
-                borderTop: "2px solid var(--theme-border)",
-                background: "var(--theme-surface-soft)",
-              }}
-            >
-              <span style={{ color: "var(--theme-text)" }}>TOPLAM</span>
-              <span />
-              <span style={{ color: "var(--theme-text)" }}>
-                {para.format(filtreliAraclar.reduce((t, v) => t + v.labor, 0))}
-              </span>
-              <span style={{ color: "var(--theme-accent)" }}>{para.format(brutKar)}</span>
-              <span />
+      {/* ── Kâr/Gider özet grubu — hafif kapsayıcı arka plan ── */}
+      <div className="rounded-3xl p-4" style={{ background: "var(--theme-surface-soft)", border: "1px solid var(--theme-border)" }}>
+        <h2 className="mb-3 text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Kâr Özeti</h2>
+        {/* Brüt Kâr − Gider = Net Kâr akışı */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+          {/* Brüt Kâr */}
+          <div className="flex-1 flex flex-col gap-1.5 rounded-2xl p-5" style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}>
+            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Brüt Kâr</p>
+            <p className="font-black leading-none" style={{ color: "var(--theme-text)", fontSize: "clamp(1.25rem,2.5vw,1.75rem)", letterSpacing: "-0.02em" }}>{para.format(brutKar)}</p>
+            <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>Tüm tahsilat toplamı</p>
+          </div>
+          {/* − operatörü */}
+          <div className="hidden sm:flex items-center justify-center text-2xl font-black shrink-0 w-8" style={{ color: "var(--theme-muted)" }}>−</div>
+          {/* Gider */}
+          <div className="flex-1 flex flex-col gap-1.5 rounded-2xl p-5" style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}>
+            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Gider</p>
+            <p className="font-black leading-none" style={{ color: "#ef4444", fontSize: "clamp(1.25rem,2.5vw,1.75rem)", letterSpacing: "-0.02em" }}>{para.format(toplamGiderFinal)}</p>
+            <div className="flex flex-col gap-0.5">
+              <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>Faturalar: {para.format(toplamGider)}</p>
+              {stokDisiGider > 0 && <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>Stok dışı parça: {para.format(stokDisiGider)}</p>}
             </div>
           </div>
-        )}
+          {/* = operatörü */}
+          <div className="hidden sm:flex items-center justify-center text-2xl font-black shrink-0 w-8" style={{ color: "var(--theme-muted)" }}>=</div>
+          {/* Net Kâr — büyük, sarı çerçeve */}
+          <div
+            className="flex-1 flex flex-col gap-1.5 rounded-2xl p-5"
+            style={{
+              background: "var(--theme-surface)",
+              border: `2px solid ${netKar >= 0 ? "var(--theme-accent)" : "#ef4444"}`,
+              boxShadow: netKar >= 0 ? "0 0 0 4px rgba(245,197,24,0.08)" : "0 0 0 4px rgba(239,68,68,0.08)",
+            }}
+          >
+            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Net Kâr</p>
+            <p
+              className="font-black leading-none"
+              style={{
+                color: netKar >= 0 ? "var(--theme-accent)" : "#ef4444",
+                fontSize: "clamp(1.6rem,3.5vw,2.25rem)",
+                letterSpacing: "-0.03em",
+              }}
+            >
+              {para.format(netKar)}
+            </p>
+            <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>Brüt Kâr − Gider</p>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Ödeme yöntemi kırılımı — Brüt Kâr'ın dağılımı ── */}
+      <div>
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Ödeme Yöntemine Göre Tahsilat</h2>
+          <span className="text-[10px]" style={{ color: "var(--theme-muted)" }}>
+            Brüt Kâr dağılımı · <span style={{ color: "var(--theme-accent)", fontWeight: 800 }}>{para.format(brutKar)}</span>
+          </span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {ODEME_YONTEMLERI.map(({ key, label, renk }) => {
+            const toplam = odemeMap[key] ?? 0;
+            const aktif = toplam > 0;
+            return (
+              <div
+                key={key}
+                className="flex flex-col gap-2 rounded-2xl p-4"
+                style={{
+                  background: aktif ? ODEME_BG[key] : "var(--theme-surface)",
+                  border: aktif ? `1px solid ${renk}40` : "1px solid var(--theme-border)",
+                  opacity: aktif ? 1 : 0.45,
+                }}
+              >
+                <div className="flex items-center gap-1.5">
+                  <span className="text-base">{ODEME_IKONLAR[key]}</span>
+                  <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: aktif ? renk : "var(--theme-muted)" }}>{label}</p>
+                </div>
+                <p className="font-black leading-none" style={{ color: aktif ? renk : "var(--theme-muted)", fontSize: "clamp(1rem,2vw,1.25rem)", letterSpacing: "-0.02em" }}>
+                  {para.format(toplam)}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

@@ -2,10 +2,11 @@
 
 import { useState, useTransition, useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { aracGuncelle, aracSil, aracBitir, araciBeklemeyeAl, araciOdemeyeGeriAl } from "@/app/actions/araclar";
+import { aracGuncelle, aracSil, aracBitir, araciBeklemeyeAl, araciOdemeyeGeriAl, araciFiyatlandirmayaAl, aracNotGuncelle } from "@/app/actions/araclar";
 import ParcaEkleForm from "./parca-ekle-form";
 import { tarihSaatYaz } from "@/lib/tarih";
 import { formatPlaka } from "@/lib/plaka-format";
+import { formatTelefon } from "@/lib/telefon-format";
 
 type Stok = {
   id: string;
@@ -23,6 +24,8 @@ type Arac = {
   brand: string;
   model: string;
   customerName: string;
+  customerPhone: string | null;
+  note: string | null;
   mileage: number;
   status: string;
   price: string;
@@ -36,7 +39,7 @@ type Arac = {
 };
 
 const INP =
-  "rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white focus:border-zinc-400 w-full";
+  "rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white focus:border-zinc-400 w-full uppercase-input";
 
 export default function AdminAracDetayIstemci({
   arac,
@@ -45,6 +48,7 @@ export default function AdminAracDetayIstemci({
   tedarikciler,
   asamaRozet,
   gizle = false,
+  notGizle = false,
   duzenleGizle = false,
 }: {
   arac: Arac;
@@ -53,11 +57,24 @@ export default function AdminAracDetayIstemci({
   tedarikciler: { id: string; name: string }[];
   asamaRozet: { label: string; cls: string };
   gizle?: boolean;
+  notGizle?: boolean;
   duzenleGizle?: boolean;
 }) {
   const [duzenleAcik, setDuzenleAcik] = useState(false);
   const [parcaFormAcik, setParcaFormAcik] = useState(false);
   const [sonEklenenId, setSonEklenenId] = useState<string | null>(null);
+  const [not, setNot] = useState(arac.note ?? "");
+  const [notDurum, setNotDurum] = useState<"bos" | "kaydediliyor" | "kaydedildi">("bos");
+  const [, startNotTransition] = useTransition();
+
+  function notKaydet(yeniNot: string) {
+    setNotDurum("kaydediliyor");
+    startNotTransition(async () => {
+      await aracNotGuncelle(arac.id, yeniNot);
+      setNotDurum("kaydedildi");
+      setTimeout(() => setNotDurum("bos"), 2000);
+    });
+  }
 
   return (
     <>
@@ -70,10 +87,18 @@ export default function AdminAracDetayIstemci({
             </h1>
             <p className="mt-0.5 text-sm text-zinc-600">
               {arac.brand} {arac.model} · {arac.customerName}
+              {arac.customerPhone && (
+                <span className="ml-2 text-zinc-400">· {arac.customerPhone}</span>
+              )}
             </p>
             <p className="mt-1 text-xs text-zinc-500">
               {arac.ustAdi} · {arac.kayitTarihi}
             </p>
+            {arac.note && (
+              <p className="mt-1 text-xs italic" style={{ color: "var(--theme-muted)" }}>
+                {arac.note}
+              </p>
+            )}
             {(arac.finishedAt || arac.pricedAt || arac.paidAt) && (
               <p className="mt-1 text-[11px] text-zinc-400 flex flex-wrap gap-x-3 gap-y-0.5">
                 {arac.finishedAt && (
@@ -106,8 +131,7 @@ export default function AdminAracDetayIstemci({
                 {duzenleAcik ? "Kapat" : "Düzenle"}
               </button>
             )}
-            {/* Beklemede aşamasında yönetici de Bitir yapabilir — bilgi bandı dışında büyük buton olarak gösteriliyor */}
-          </div>
+            </div>
         </div>
 
         {/* ── Düzenle paneli ──────────────────────────────────────── */}
@@ -122,9 +146,37 @@ export default function AdminAracDetayIstemci({
         )}
       </div>
 
-      {/* ── Bitir butonu — beklemede aşamasında büyük ve belirgin ─────── */}
-      {!arac.finishedAt && !gizle && (
-        <AdminBitirButonu aracId={arac.id} />
+      {/* ── Not alanı — sadece beklemede aşamasında görünür ─────────────── */}
+      {!notGizle && (
+        <div
+          className="rounded-2xl p-4 shadow-sm"
+          style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
+        >
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-sm font-bold" style={{ color: "var(--theme-text)" }}>
+              Not
+            </label>
+            {notDurum === "kaydediliyor" && (
+              <span className="text-xs" style={{ color: "var(--theme-muted)" }}>Kaydediliyor...</span>
+            )}
+            {notDurum === "kaydedildi" && (
+              <span className="text-xs font-semibold" style={{ color: "var(--theme-accent)" }}>✓ Kaydedildi</span>
+            )}
+          </div>
+          <textarea
+            value={not}
+            onChange={(e) => { setNot(e.target.value); setNotDurum("bos"); }}
+            onBlur={(e) => { if (e.target.value !== (arac.note ?? "")) notKaydet(e.target.value); }}
+            rows={3}
+            placeholder="Yapılan işlemler, müşteri talepleri, dikkat edilecek noktalar..."
+            className="w-full resize-none rounded-xl px-3 py-2.5 text-sm outline-none transition-colors"
+            style={{
+              background: "var(--theme-surface-soft)",
+              border: "1px solid var(--theme-border)",
+              color: "var(--theme-text)",
+            }}
+          />
+        </div>
       )}
 
       {/* ── Parça ekle butonu / formu — ödeme/tamamlandı aşamasında gizli */}
@@ -170,9 +222,10 @@ export default function AdminAracDetayIstemci({
           {/* Son eklenen parça bildirimi */}
           {sonEklenenId === "yeni" && !parcaFormAcik && (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm font-semibold text-emerald-800">
-              ✓ Parça eklendi. Sayfa yenilenince listede görünür.
+              ✓ Parça eklendi.
             </div>
           )}
+
         </>
       )}
     </>
@@ -180,7 +233,7 @@ export default function AdminAracDetayIstemci({
 }
 
 /* ── Admin Bitir butonu ───────────────────────────────────────────── */
-function AdminBitirButonu({ aracId }: { aracId: string }) {
+export function AdminBitirButonu({ aracId }: { aracId: string }) {
   const [beklemede, startTransition] = useTransition();
   const router = useRouter();
 
@@ -202,7 +255,7 @@ function AdminBitirButonu({ aracId }: { aracId: string }) {
       }}
       className="w-full rounded-2xl bg-zinc-900 py-4 text-xl font-black tracking-wide text-white shadow-lg transition-all hover:bg-zinc-700 hover:shadow-xl active:scale-[0.98] disabled:opacity-60"
     >
-      {beklemede ? "İşleniyor..." : "✓ Fiyatlandırmaya Gönder"}
+      {beklemede ? "İşleniyor..." : "BİTİR"}
     </button>
   );
 }
@@ -222,6 +275,7 @@ function AdminDuzenleForm({
   const [silBeklemede, startSilTransition] = useTransition();
   const [geriBeklemede, startGeriTransition] = useTransition();
   const [plaka, setPlaka] = useState(arac.plate);
+  const [telefon, setTelefon] = useState(arac.customerPhone ?? "");
 
   return (
     <form action={formAction} className="flex flex-col gap-3">
@@ -262,12 +316,28 @@ function AdminDuzenleForm({
             autoComplete="off"
             value={plaka}
             onChange={(e) => setPlaka(formatPlaka(e.target.value))}
-            maxLength={12}
             className={`${INP} font-mono tracking-widest uppercase`}
           />
         </div>
 
         <Alan id="ad-customerName" name="customerName" label="Müşteri" defaultValue={arac.customerName} />
+
+        <div className="flex flex-col gap-1">
+          <label htmlFor="ad-customerPhone" className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
+            Telefon <span style={{ color: "var(--theme-muted)", fontWeight: 400 }}>(isteğe bağlı)</span>
+          </label>
+          <input
+            id="ad-customerPhone"
+            name="customerPhone"
+            type="text"
+            inputMode="numeric"
+            placeholder="(5__) ___ __ __"
+            value={telefon}
+            onChange={(e) => setTelefon(formatTelefon(e.target.value))}
+            className={`${INP} font-mono tracking-wider`}
+          />
+        </div>
+
         <Alan id="ad-brand" name="brand" label="Marka" defaultValue={arac.brand} />
         <Alan id="ad-model" name="model" label="Model" defaultValue={arac.model} />
 
@@ -285,59 +355,8 @@ function AdminDuzenleForm({
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={beklemede}
-          className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-        >
-          {beklemede ? "Kaydediliyor..." : "Kaydet"}
-        </button>
-        <button
-          type="button"
-          onClick={onKapat}
-          className="rounded-lg border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-600 hover:bg-zinc-50"
-        >
-          Kapat
-        </button>
-
-        {/* Geri al butonları — aşamaya göre */}
-        {arac.pricedAt && !arac.paidAt && (
-          <button
-            type="button"
-            disabled={geriBeklemede}
-            onClick={() => {
-              if (!window.confirm("Bu araç fiyatlandırmadan Beklemede'ye geri alınacak. Fiyat, işçilik ve ödeme verileri sıfırlanır. Devam edilsin mi?"))
-                return;
-              startGeriTransition(async () => {
-                await araciBeklemeyeAl(arac.id);
-              });
-            }}
-            className="rounded-lg px-3 py-2 text-sm font-semibold transition hover:opacity-80 disabled:opacity-60"
-            style={{ border: "1px solid var(--theme-accent)", color: "var(--theme-accent)", background: "transparent" }}
-          >
-            {geriBeklemede ? "..." : "← Beklemede'ye Al"}
-          </button>
-        )}
-        {arac.paidAt && (
-          <button
-            type="button"
-            disabled={geriBeklemede}
-            onClick={() => {
-              if (!window.confirm("Bu araç ödemeden Fiyatlandırma'ya geri alınacak. Ödeme verileri sıfırlanır. Devam edilsin mi?"))
-                return;
-              startGeriTransition(async () => {
-                await araciOdemeyeGeriAl(arac.id);
-              });
-            }}
-            className="rounded-lg px-3 py-2 text-sm font-semibold transition hover:opacity-80 disabled:opacity-60"
-            style={{ border: "1px solid var(--theme-accent)", color: "var(--theme-accent)", background: "transparent" }}
-          >
-            {geriBeklemede ? "..." : "← Fiyatlandırmaya Al"}
-          </button>
-        )}
-
-        {/* Aracı Sil — sağa yaslanmış */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* Sol: Aracı Sil */}
         <button
           type="button"
           disabled={silBeklemede}
@@ -348,10 +367,51 @@ function AdminDuzenleForm({
               await aracSil(arac.id);
             });
           }}
-          className="ml-auto rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+          className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
         >
           {silBeklemede ? "Siliniyor..." : "Aracı Sil"}
         </button>
+
+        {/* Sağ: Geri al + Kaydet + Kapat */}
+        <div className="flex flex-wrap items-center gap-2">
+          {arac.pricedAt && (
+            <button
+              type="button"
+              disabled={geriBeklemede}
+              onClick={() => {
+                const mesaj = arac.paidAt
+                  ? "Bu araç ödemeden Fiyatlandırma'ya geri alınacak. Ödeme verileri sıfırlanır. Devam edilsin mi?"
+                  : "Fiyat ve işçilik sıfırlanacak, araç fiyatlandırma aşamasında kalacak. Devam edilsin mi?";
+                if (!window.confirm(mesaj)) return;
+                startGeriTransition(async () => {
+                  if (arac.paidAt) {
+                    await araciOdemeyeGeriAl(arac.id);
+                  } else {
+                    await araciFiyatlandirmayaAl(arac.id);
+                  }
+                });
+              }}
+              className="rounded-lg px-3 py-2 text-sm font-semibold transition hover:opacity-80 disabled:opacity-60"
+              style={{ border: "1px solid var(--theme-accent)", color: "var(--theme-accent)", background: "transparent" }}
+            >
+              {geriBeklemede ? "..." : "← Fiyatlandırmayı Sıfırla"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onKapat}
+            className="rounded-lg border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-600 hover:bg-zinc-50"
+          >
+            Kapat
+          </button>
+          <button
+            type="submit"
+            disabled={beklemede}
+            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {beklemede ? "Kaydediliyor..." : "Kaydet"}
+          </button>
+        </div>
       </div>
     </form>
   );

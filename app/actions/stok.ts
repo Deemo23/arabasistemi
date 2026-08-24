@@ -9,27 +9,29 @@ import { logKaydet } from "@/lib/activity-log";
 
 // ── Şemalar ──────────────────────────────────────────────────────────────────
 
+const buyukHarf = (s: string) => s.toUpperCase().trim();
+
 const StokFormSchema = z.object({
-  name: z.string().trim().min(1, { error: "Parça adını yazın." }),
-  brand: z.string().trim().optional(),
-  partNo: z.string().trim().optional(),
+  name: z.string().trim().min(1, { error: "Parça adını yazın." }).transform(buyukHarf),
+  brand: z.string().trim().transform(buyukHarf).optional(),
+  partNo: z.string().trim().transform(buyukHarf).optional(),
   buyPrice: z.coerce.number().min(0, { error: "Alım fiyatını yazın." }),
   sellPrice: z.coerce.number().min(0, { error: "Satış fiyatını yazın." }),
   quantity: z.coerce.number().int().min(0, { error: "Adet 0 veya daha büyük olmalı." }),
   supplierId: z.string().trim().optional(),
-  note: z.string().trim().optional(),
+  note: z.string().trim().transform(buyukHarf).optional(),
 });
 
 const StokAlimSchema = z.object({
-  name: z.string().trim().min(1, { error: "Parça adını yazın." }),
-  brand: z.string().trim().optional(),
-  partNo: z.string().trim().optional(),
+  name: z.string().trim().min(1, { error: "Parça adını yazın." }).transform(buyukHarf),
+  brand: z.string().trim().transform(buyukHarf).optional(),
+  partNo: z.string().trim().transform(buyukHarf).optional(),
   buyPrice: z.coerce.number().min(0, { error: "Alım fiyatını yazın." }),
   sellPrice: z.coerce.number().min(0, { error: "Satış fiyatını yazın." }),
   quantity: z.coerce.number().int().min(1, { error: "En az 1 adet alınmalı." }),
   supplierId: z.string().trim().optional(),
-  invoiceNo: z.string().trim().optional(),
-  note: z.string().trim().optional(),
+  invoiceNo: z.string().trim().transform(buyukHarf).optional(),
+  note: z.string().trim().transform(buyukHarf).optional(),
   purchasedAt: z.string().trim().optional(),
   existingStockId: z.string().trim().optional(),
 });

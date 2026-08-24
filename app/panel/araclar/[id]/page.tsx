@@ -8,7 +8,7 @@ import { ParcaListesi } from "./arac-detay-form";
 import UstaAracDetay from "./usta-arac-detay";
 import AdminFiyatlandirmaPanel from "./admin-fiyatlandirma-panel";
 import AdminOdemePanel, { type OdemeOzet } from "./admin-odeme-panel";
-import AdminAracDetayIstemci from "./admin-arac-detay-istemci";
+import AdminAracDetayIstemci, { AdminBitirButonu } from "./admin-arac-detay-istemci";
 
 export default async function AracDetayPage({
   params,
@@ -26,7 +26,10 @@ export default async function AracDetayPage({
     },
     include: {
       createdBy: { select: { id: true, name: true, email: true, role: true } },
-      parts: { orderBy: { createdAt: "desc" } },
+      parts: {
+        orderBy: { createdAt: "desc" },
+        include: { supplierRel: { select: { name: true } } },
+      },
     },
   });
 
@@ -70,8 +73,11 @@ export default async function AracDetayPage({
             brand: arac.brand,
             model: arac.model,
             customerName: arac.customerName,
+            customerPhone: arac.customerPhone ?? null,
+            note: arac.note ?? null,
             mileage: arac.mileage,
             bittiMi: arac.finishedAt != null,
+            fiyatlandirildiMi: arac.pricedAt != null,
             kayitTarihi: tarihSaatYaz(arac.createdAt),
           }}
           parcalar={arac.parts.map((p) => ({
@@ -105,8 +111,9 @@ export default async function AracDetayPage({
   const parcaMaliyeti = arac.parts.reduce(
     (t, p) => t + Number(p.buyPrice ?? 0) * p.quantity, 0
   );
+  // parcaSatisi: (sellPrice * quantity) - discount (her parça için)
   const parcaSatisi = arac.parts.reduce(
-    (t, p) => t + Number(p.sellPrice ?? 0) * p.quantity, 0
+    (t, p) => t + Math.max(0, Number(p.sellPrice ?? 0) * p.quantity - Number(p.discount ?? 0)), 0
   );
   const toplamFiyat =
     Number(arac.price ?? 0) + Number(arac.labor ?? 0) + parcaSatisi;
@@ -137,6 +144,8 @@ export default async function AracDetayPage({
           brand: arac.brand,
           model: arac.model,
           customerName: arac.customerName,
+          customerPhone: arac.customerPhone ?? null,
+          note: arac.note ?? null,
           mileage: arac.mileage,
           status: arac.status,
           price: arac.price?.toString() ?? "",
@@ -164,6 +173,7 @@ export default async function AracDetayPage({
         tedarikciler={tedarikciler}
         asamaRozet={asamaRozet}
         gizle={asamaOdeme || asamaTamamlandi}
+        notGizle={asamaFiyatlandirma || asamaOdeme || asamaTamamlandi}
         duzenleGizle={false}
       />
 
@@ -187,11 +197,14 @@ export default async function AracDetayPage({
           discount={Number(arac.discount ?? 0)}
           collectedAmount={arac.collectedAmount != null ? Number(arac.collectedAmount) : null}
           paidAt={arac.paidAt?.toISOString() ?? null}
+          paymentMethod={arac.paymentMethod ?? null}
+          paymentDetail={arac.paymentDetail ?? null}
           ozet={{
             plate: arac.plate,
             brand: arac.brand,
             model: arac.model,
             customerName: arac.customerName,
+            note: arac.note ?? null,
             mileage: arac.mileage,
             iscilik: Number(arac.labor ?? 0),
             parcaSatisi,
@@ -201,6 +214,7 @@ export default async function AracDetayPage({
               number: p.number,
               quantity: p.quantity,
               sellPrice: p.sellPrice == null ? null : Number(p.sellPrice),
+              discount: p.discount == null ? null : Number(p.discount),
             })),
           } satisfies OdemeOzet}
         />
@@ -225,16 +239,25 @@ export default async function AracDetayPage({
               number: p.number,
               brand: p.brand,
               partType: p.partType,
+              supplierName: p.supplierRel?.name ?? null,
               quantity: p.quantity,
               buyPrice: p.buyPrice == null ? null : Number(p.buyPrice),
               sellPrice: p.sellPrice == null ? null : Number(p.sellPrice),
+              discount: p.discount == null ? null : Number(p.discount),
               stockItemId: p.stockItemId,
               photoUrl: p.photoUrl,
               createdAt: p.createdAt.toISOString(),
             }))}
             fiyatGoster={true}
+            silmeGoster={!asamaFiyatlandirma}
+            fiyatDuzenleGoster={asamaFiyatlandirma}
           />
         </div>
+      )}
+
+      {/* ── BİTİR butonu — en altta, sadece bitirilmemişse ────── */}
+      {!asamaOdeme && !asamaTamamlandi && !arac.finishedAt && (
+        <AdminBitirButonu aracId={arac.id} />
       )}
     </div>
   );

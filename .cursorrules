@@ -1,0 +1,23 @@
+﻿Yeni bir göreve başlamadan önce ARCHITECTURE.md'yi oku.
+
+## Prisma Migration Kuralları
+
+### Hangi komutu ne zaman kullan
+
+| Durum | Komut |
+|---|---|
+| Şemaya yeni alan/tablo ekleme (veri var) | `npm run db:migrate -- --name aciklama` |
+| Sadece Prisma client'ı yenile (şema değişmedi) | `npm run db:generate` |
+| Local hızlı prototip (veri önemsiz, migration kaydı gerekmez) | `npm run db:push` |
+| Production deploy | `npm run db:deploy` |
+| Migration durumunu kontrol et | `npm run db:status` |
+
+### Kesinlikle uyulacak kurallar
+
+1. `db push` ASLA production ortamında kullanılmaz.
+2. `db push --accept-data-loss` yalnızca veri kaybının kabul edildiği local dev'de kullanılır; önce kullanıcıdan açık onay alınır.
+3. Şema değişikliği sonrası daima `npm run db:generate` çalıştırılır.
+4. `migrate dev` çalıştırılmadan önce `migrate status` ile drift olup olmadığı kontrol edilir.
+5. Nullable alan içeren compound unique constraint için `upsert` değil `findFirst + create/update` kullanılır (Prisma limitation).
+6. Migration dosyası oluşturulduktan sonra asla elle düzenlenmez; düzenleme gerekiyorsa yeni migration açılır.
+7. Zaten DB'ye `db push` ile uygulanmış bir değişiklik için `prisma migrate resolve --applied <migration_id>` kullanılır — bu komutu çalıştırmadan önce kullanıcıdan onay alınır.

@@ -25,6 +25,14 @@ enum VehicleStatus {
   CLOSED
 }
 
+enum PaymentMethod {
+  NAKIT
+  HAVALE
+  KREDI_KARTI
+  FATURA
+  ACIK_HESAP
+}
+
 model Business {
   id        String   @id @default(cuid())
   name      String
@@ -38,6 +46,7 @@ model Business {
   activityLogs   ActivityLog[]
   partUploads    PartUpload[]
   invoices       Invoice[]
+  cashSales      CashSale[]
 }
 
 model ActivityLog {
@@ -113,8 +122,10 @@ model Vehicle {
   plate        String
   brand        String
   model        String
-  customerName String
-  mileage      Int
+  customerName  String
+  customerPhone String?
+  note          String?
+  mileage       Int
   status       VehicleStatus @default(OPEN)
   price        Decimal?
   labor        Decimal?
@@ -129,6 +140,10 @@ model Vehicle {
   discount     Decimal?
   // Müşterinin şimdiye kadar ödediği tutar (kısmi ödeme desteği)
   collectedAmount Decimal?
+  // Ödeme yöntemi
+  paymentMethod   PaymentMethod?
+  // Havale için ad soyad, kredi kartı için işletme adı
+  paymentDetail   String?
   createdById  String
   businessId   String
   createdAt    DateTime      @default(now())
@@ -152,6 +167,7 @@ model Part {
   quantity    Int      @default(1)
   buyPrice    Decimal?
   sellPrice   Decimal?
+  discount    Decimal?
   photoUrl    String?
   vehicleId   String
   stockItemId String?
@@ -258,4 +274,15 @@ model LoginRateLimit {
   pencereBaslangic DateTime
   kilitBitis       DateTime?
   updatedAt        DateTime  @updatedAt
+}
+
+model CashSale {
+  id            String        @id @default(cuid())
+  businessId    String
+  business      Business      @relation(fields: [businessId], references: [id])
+  customerName  String?
+  description   String?
+  amount        Decimal
+  paymentMethod String        @default("NAKIT")
+  createdAt     DateTime      @default(now())
 }

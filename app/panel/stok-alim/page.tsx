@@ -29,6 +29,7 @@ export default async function StokAlimPage() {
       take: 30,
       include: {
         supplierRel: { select: { id: true, name: true } },
+        stockItem: { select: { partNo: true } },
       },
     }),
   ]);
@@ -69,7 +70,12 @@ export default async function StokAlimPage() {
               <div key={alim.id} className="px-4 py-3 text-xs">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-bold text-zinc-900">{alim.name}</p>
+                    <p className="text-sm font-bold text-zinc-900">
+                      {alim.name}
+                      {alim.stockItem?.partNo && (
+                        <span className="ml-2 text-xs font-mono font-normal text-zinc-400">#{alim.stockItem.partNo}</span>
+                      )}
+                    </p>
                     <p className="text-zinc-500">
                       {alim.quantity} adet · {para.format(Number(alim.buyPrice))} alış ·{" "}
                       {para.format(Number(alim.sellPrice))} satış

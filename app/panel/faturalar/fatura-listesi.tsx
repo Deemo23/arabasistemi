@@ -149,18 +149,20 @@ export default function FaturaListesi({ faturalar }: { faturalar: Fatura[] }) {
   if (faturalar.length === 0) {
     return (
       <div
-        className="rounded-2xl p-10 text-center text-sm"
-        style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)", color: "var(--theme-muted)" }}
+        className="flex flex-col items-center justify-center gap-3 rounded-2xl py-10 text-center"
+        style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
       >
-        Henüz fatura kaydedilmemiş.
+        <span style={{ fontSize: 32, opacity: 0.3 }}>🧾</span>
+        <p className="text-sm font-semibold" style={{ color: "var(--theme-muted)" }}>Henüz fatura kaydedilmemiş.</p>
+        <p className="text-xs" style={{ color: "var(--theme-muted)", opacity: 0.7 }}>Yukarıdaki formu doldurarak ilk faturanı ekle.</p>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-sm font-black" style={{ color: "var(--theme-text)" }}>
-        Fatura Geçmişi ({faturalar.length})
+      <h2 className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>
+        Fatura Geçmişi · {faturalar.length} kayıt
       </h2>
       {faturalar.map((f) => (
         <FaturaKart key={f.id} fatura={f} />
