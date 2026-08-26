@@ -1,0 +1,215 @@
+/*
+ * ═══════════════════════════════════════════════════════════════
+ * OtoPanel Design Token System
+ * ═══════════════════════════════════════════════════════════════
+ *
+ * KULLANIM KURALLARI:
+ *  1. Bileşenlerde --ot-* değişkenlerini kullan, ham hex YAZMA.
+ *  2. Sarı (--ot-brand) SADECE 3 yerde kullanılır:
+ *       (a) Birincil eylem butonu
+ *       (b) Aktif/seçili menü öğesi
+ *       (c) Sayfanın TEK en önemli metriği (örn. Net Kâr)
+ *     Diğer önemli sayılar için --ot-text-primary + font-weight kullan.
+ *  3. Boşluk için sadece --ot-space-* skalasını kullan.
+ *  4. Border-radius için --ot-radius-* skalasını kullan.
+ *  5. Para formatı için lib/para-format.ts fonksiyonunu kullan.
+ *  6. Usta ekranları: density="comfortable", Yönetici: density="compact".
+ *
+ * ═══════════════════════════════════════════════════════════════
+ */
+
+/* ── 1. RENK TOKENLARI — Light (varsayılan) ──────────────────── */
+:root {
+  /* Yüzeyler — en koyu'dan en açığa */
+  --ot-surface-base:    #f7f7f7;   /* sayfa arka planı */
+  --ot-surface-raised:  #ffffff;   /* kartlar, paneller */
+  --ot-surface-overlay: #f0f0f0;   /* modal, dropdown */
+  --ot-surface-sunken:  #e8e8e8;   /* tablo başlığı, input içi, çukur alanlar */
+  --ot-sidebar:         #ededed;   /* sidebar özel */
+
+  /* Metin */
+  --ot-text-primary:   #121212;    /* ana metin */
+  --ot-text-secondary: #3a3a3a;    /* açıklama satırları */
+  --ot-text-muted:     #5a5a5a;    /* etiketler, tarih damgaları */
+
+  /* Marka — SADECE 3 kullanım kuralına bak */
+  --ot-brand:          #E0B000;    /* light'ta biraz koyultulmuş, kontrast için */
+  --ot-brand-subtle:   rgba(224,176,0,0.12);
+  --ot-brand-text:     #0d0d0d;    /* brand zemin üstündeki metin */
+
+  /* Durum renkleri */
+  --ot-success:        #16a34a;    /* tamamlandı, tahsil edildi */
+  --ot-success-subtle: rgba(22,163,74,0.1);
+  --ot-danger:         #dc2626;    /* gider, iskonto, silme */
+  --ot-danger-subtle:  rgba(220,38,38,0.1);
+  --ot-warning:        #d97706;    /* düşük stok, bekleyen ödeme */
+  --ot-warning-subtle: rgba(217,119,6,0.1);
+  --ot-info:           #2563eb;    /* nötr bilgi */
+  --ot-info-subtle:    rgba(37,99,235,0.1);
+
+  /* Kenarlık */
+  --ot-border-subtle:  #e2e2e2;    /* kart kenarları */
+  --ot-border-strong:  #c8c8c8;    /* ayraçlar, tablo alt çizgileri */
+
+  /* ── 2. TİPOGRAFİ ────────────────────────────────────────────
+   * Font: Inter (Türkçe tam destek: ı İ ş ğ ü ö ç)
+   * Tabular nums: finans ekranlarında sütun hizası için zorunlu
+   */
+  --ot-font-ui:        "Inter", system-ui, -apple-system, sans-serif;
+  --ot-font-mono:      "JetBrains Mono", "Fira Code", monospace;
+  --ot-font-numeric:   "tabular-nums";   /* font-variant-numeric değeri */
+
+  /* Tipografi ölçeği: boyut / ağırlık / satır yüksekliği */
+  --ot-text-display-size:   1.5rem;    /* sayfa başlığı (h1) */
+  --ot-text-display-weight: 900;
+  --ot-text-display-lh:     1.2;
+
+  --ot-text-heading-size:   1.125rem;  /* bölüm başlığı (h2, kart başlığı) */
+  --ot-text-heading-weight: 700;
+  --ot-text-heading-lh:     1.3;
+
+  --ot-text-body-size:      0.875rem;  /* normal içerik */
+  --ot-text-body-weight:    400;
+  --ot-text-body-lh:        1.5;
+
+  --ot-text-label-size:     0.6875rem; /* form etiketleri, uppercase başlıklar */
+  --ot-text-label-weight:   700;
+  --ot-text-label-lh:       1.4;
+  --ot-text-label-spacing:  0.08em;
+
+  --ot-text-caption-size:   0.625rem;  /* tarih damgaları, ikincil meta */
+  --ot-text-caption-weight: 400;
+  --ot-text-caption-lh:     1.4;
+
+  /* ── 3. BOŞLUK — 4px tabanlı ────────────────────────────────
+   * Sadece bu değerleri kullan, ara değer YOK.
+   */
+  --ot-space-1:   4px;
+  --ot-space-2:   8px;
+  --ot-space-3:  12px;
+  --ot-space-4:  16px;
+  --ot-space-6:  24px;
+  --ot-space-8:  32px;
+  --ot-space-12: 48px;
+
+  /* ── 4. KÖŞE YUVARLAKLIĞI ────────────────────────────────────
+   * sm: input, rozet, küçük chip
+   * md: kart, panel, buton
+   * lg: modal, büyük kart
+   */
+  --ot-radius-sm: 6px;
+  --ot-radius-md: 12px;
+  --ot-radius-lg: 20px;
+
+  /* ── 5. GÖLGE ────────────────────────────────────────────────
+   * sm: kart, panel (hafif)
+   * md: hover durumu
+   * lg: modal, dropdown
+   */
+  --ot-shadow-sm: 0 1px 2px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04);
+  --ot-shadow-md: 0 2px 8px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06);
+  --ot-shadow-lg: 0 8px 24px rgba(0,0,0,0.14), 0 2px 6px rgba(0,0,0,0.08);
+
+  /* ── 6. YOĞUNLUK MODU — Comfortable (Usta ekranı) ───────────
+   * Büyük dokunma alanları, geniş boşluk, büyük punto
+   * Ustaların bir kısmı ilkokul mezunu ve telefondan kullanıyor
+   */
+  --ot-touch-target:    56px;   /* min dokunma yüksekliği */
+  --ot-card-padding:    var(--ot-space-4);
+  --ot-form-gap:        var(--ot-space-4);
+  --ot-input-height:    56px;
+  --ot-input-font-size: 1rem;
+  --ot-section-gap:     var(--ot-space-8);
+}
+
+/* ── Dark tema token override'ları ──────────────────────────── */
+html.dark {
+  /* Yüzeyler — katmanlı koyu (en koyu → en açık) */
+  --ot-surface-base:    #0d0d0d;
+  --ot-surface-raised:  #1c1c1c;
+  --ot-surface-overlay: #252525;
+  --ot-surface-sunken:  #141414;
+  --ot-sidebar:         #161616;
+
+  /* Metin */
+  --ot-text-primary:   #f5f5f5;
+  --ot-text-secondary: #c8c8c8;
+  --ot-text-muted:     #8a8a8a;
+
+  /* Marka */
+  --ot-brand:          #F5C518;
+  --ot-brand-subtle:   rgba(245,197,24,0.13);
+  --ot-brand-text:     #0d0d0d;
+
+  /* Durum renkleri — dark'ta biraz daha parlak */
+  --ot-success:        #22c55e;
+  --ot-success-subtle: rgba(34,197,94,0.12);
+  --ot-danger:         #ef4444;
+  --ot-danger-subtle:  rgba(239,68,68,0.12);
+  --ot-warning:        #f59e0b;
+  --ot-warning-subtle: rgba(245,158,11,0.12);
+  --ot-info:           #60a5fa;
+  --ot-info-subtle:    rgba(96,165,250,0.12);
+
+  /* Kenarlık */
+  --ot-border-subtle:  #2a2a2a;
+  --ot-border-strong:  #3a3a3a;
+
+  /* Gölgeler dark modda daha belirgin */
+  --ot-shadow-sm: 0 1px 2px rgba(0,0,0,0.25), 0 1px 3px rgba(0,0,0,0.20);
+  --ot-shadow-md: 0 2px 8px rgba(0,0,0,0.35), 0 1px 3px rgba(0,0,0,0.25);
+  --ot-shadow-lg: 0 8px 24px rgba(0,0,0,0.50), 0 2px 6px rgba(0,0,0,0.30);
+}
+
+/* ── Compact mod — Yönetici ekranları ───────────────────────── */
+/*
+ * KULLANIM: <div data-density="compact"> ile sarmala
+ * Veri yoğun tablolar, daha sıkı boşluk.
+ */
+[data-density="compact"] {
+  --ot-touch-target:    36px;
+  --ot-card-padding:    var(--ot-space-3);
+  --ot-form-gap:        var(--ot-space-3);
+  --ot-input-height:    36px;
+  --ot-input-font-size: 0.875rem;
+  --ot-section-gap:     var(--ot-space-6);
+}
+
+/* ── Comfortable mod — Usta ekranları (varsayılan) ───────────── */
+/*
+ * KULLANIM: <div data-density="comfortable"> ile sarmala
+ * Zaten :root'ta tanımlı değerlerle aynı — açık yazıldı.
+ */
+[data-density="comfortable"] {
+  --ot-touch-target:    56px;
+  --ot-card-padding:    var(--ot-space-4);
+  --ot-form-gap:        var(--ot-space-4);
+  --ot-input-height:    56px;
+  --ot-input-font-size: 1rem;
+  --ot-section-gap:     var(--ot-space-8);
+}
+
+/*
+ * ── PARA FORMATI NOTU ────────────────────────────────────────
+ *
+ * Tüm tutarlar lib/para-format.ts üzerinden gösterilecek.
+ * Şu an bazı sayfalarda ₺0, bazılarında ₺0,00 görünüyor.
+ * Standart: binlik nokta, ondalık YOK (₺1.500 değil ₺1.500,00).
+ *
+ * Kullanım:
+ *   import { formatPara } from "@/lib/para-format";
+ *   formatPara(1500) → "₺1.500"
+ *
+ * Dosya: lib/para-format.ts (aşağıda oluşturulacak)
+ * ─────────────────────────────────────────────────────────────
+ *
+ * ── TAILWIND v4 NOT ──────────────────────────────────────────
+ *
+ * @theme inline KULLANILMIYOR — runtime tema geçişini bozar.
+ * CSS değişkenleri :root ve html.dark bloklarında tanımlı.
+ * Tailwind utility'leri doğrudan var() ile kullanılıyor:
+ *   style={{ color: "var(--ot-text-primary)" }}
+ *   style={{ background: "var(--ot-surface-raised)" }}
+ *
+ * ─────────────────────────────────────────────────────────────
+ */

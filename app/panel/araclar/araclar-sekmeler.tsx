@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { tarihSaatYaz } from "@/lib/tarih";
+import { formatPara } from "@/lib/para-format";
 
 type Arac = {
   id: string;
@@ -26,26 +27,26 @@ type Arac = {
 };
 
 const ODEME_FILTRELERI = [
-  { value: "NAKIT",       label: "Nakit",       icon: "💵" },
-  { value: "HAVALE",      label: "Havale",       icon: "🏦" },
-  { value: "KREDI_KARTI", label: "Kredi Kartı",  icon: "💳" },
-  { value: "FATURA",      label: "Fatura",       icon: "🧾" },
-  { value: "ACIK_HESAP",  label: "Açık Hesap",   icon: "📋" },
+  { value: "NAKIT",       label: "Nakit"       },
+  { value: "HAVALE",      label: "Havale"      },
+  { value: "KREDI_KARTI", label: "Kredi Kartı" },
+  { value: "FATURA",      label: "Fatura"      },
+  { value: "ACIK_HESAP",  label: "Açık Hesap"  },
 ] as const;
 
 type Sekme = "beklemede" | "fiyatlandirma" | "odeme";
 
-const para = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 0,
-});
-
 const SEKMELER: { key: Sekme; etiket: string }[] = [
-  { key: "beklemede", etiket: "Beklemede" },
+  { key: "beklemede",    etiket: "Beklemede"    },
   { key: "fiyatlandirma", etiket: "Fiyatlandırma" },
-  { key: "odeme", etiket: "Ödeme" },
+  { key: "odeme",        etiket: "Ödeme"        },
 ];
+
+const B  = "var(--ot-border-subtle)";
+const M  = "var(--ot-text-muted)";
+const T  = "var(--ot-text-primary)";
+const SR = "var(--ot-surface-raised)";
+const SS = "var(--ot-surface-sunken)";
 
 export default function AraclarSekmeler({
   aktifSekme,
@@ -60,10 +61,10 @@ export default function AraclarSekmeler({
   fiyatlandirma: Arac[];
   odeme: Arac[];
 }) {
-  const router = useRouter();
-  const pathname = usePathname();
+  const router      = useRouter();
+  const pathname    = usePathname();
   const searchParams = useSearchParams();
-  const [arama, setArama] = useState(aramaBaslangic);
+  const [arama, setArama]           = useState(aramaBaslangic);
   const [odemeFiltre, setOdemeFiltre] = useState<string | null>(null);
 
   const listeler: Record<Sekme, Arac[]> = { beklemede, fiyatlandirma, odeme };
@@ -79,7 +80,6 @@ export default function AraclarSekmeler({
           .includes(q)
       );
     }
-    // Ödeme sekmesinde ödeme yöntemi filtresi
     if (aktifSekme === "odeme" && odemeFiltre) {
       liste = liste.filter((a) => a.paymentMethod === odemeFiltre);
     }
@@ -95,20 +95,27 @@ export default function AraclarSekmeler({
     router.push(`${pathname}?${params.toString()}`);
   }
 
+  const bosListeMesaj = arama
+    ? "Aramanıza uygun araç bulunamadı."
+    : aktifSekme === "beklemede"
+      ? "Şu an bekleyen araç yok."
+      : aktifSekme === "fiyatlandirma"
+        ? "Fiyatlandırma bekleyen araç yok."
+        : "Ödeme bekleyen araç yok.";
+
   return (
     <>
       <div
-        className="overflow-hidden rounded-2xl shadow-sm"
         style={{
-          background: "var(--theme-surface)",
-          border: "1px solid var(--theme-border)",
+          overflow: "hidden",
+          borderRadius: "var(--ot-radius-md)",
+          border: `1px solid ${B}`,
+          boxShadow: "var(--ot-shadow-sm)",
+          background: SR,
         }}
       >
-        {/* ── Sekme çubukları ────────────────────────────────────── */}
-        <div
-          className="flex"
-          style={{ borderBottom: "1px solid var(--theme-border)" }}
-        >
+        {/* Sekme çubukları */}
+        <div style={{ display: "flex", borderBottom: `1px solid ${B}` }}>
           {SEKMELER.map((s) => {
             const aktif = aktifSekme === s.key;
             return (
@@ -116,24 +123,24 @@ export default function AraclarSekmeler({
                 key={s.key}
                 type="button"
                 onClick={() => sekmeyiDegistir(s.key)}
-                className="flex flex-1 flex-col items-center gap-0.5 px-4 py-3 text-sm transition-colors"
-                style={
-                  aktif
-                    ? {
-                        borderBottom: "2px solid var(--theme-accent)",
-                        color: "var(--theme-accent)",
-                        fontWeight: 900,
-                        background: "var(--theme-accent-soft)",
-                      }
-                    : {
-                        color: "var(--theme-muted)",
-                        borderBottom: "2px solid transparent",
-                        background: "transparent",
-                      }
-                }
+                style={{
+                  flex: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: "2px",
+                  padding: "var(--ot-space-3) var(--ot-space-4)",
+                  fontSize: "var(--ot-text-body-size)",
+                  fontWeight: aktif ? 900 : 500,
+                  borderBottom: aktif ? "2px solid var(--ot-brand)" : "2px solid transparent",
+                  color: aktif ? "var(--ot-brand)" : M,
+                  background: aktif ? "color-mix(in srgb, var(--ot-brand) 6%, transparent)" : "transparent",
+                  transition: "color 0.15s, background 0.15s",
+                  cursor: "pointer",
+                }}
               >
                 <span>{s.etiket}</span>
-                <span className="text-xs font-normal opacity-70">
+                <span style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 400, opacity: 0.7 }}>
                   {listeler[s.key].length} araç
                 </span>
               </button>
@@ -141,159 +148,168 @@ export default function AraclarSekmeler({
           })}
         </div>
 
-        {/* ── Arama ──────────────────────────────────────────────── */}
-        <div
-          className="flex flex-wrap items-center gap-2 px-3 py-2"
-          style={{ borderBottom: "1px solid var(--theme-border)" }}
-        >
+        {/* Arama + filtreler */}
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--ot-space-2)", padding: "var(--ot-space-2) var(--ot-space-3)", borderBottom: `1px solid ${B}`, background: SS }}>
           <input
             value={arama}
             onChange={(e) => setArama(e.target.value)}
             placeholder="Plaka, müşteri, marka veya usta ara..."
-            className="min-w-0 flex-1 rounded-xl px-3 py-2 text-sm outline-none"
             style={{
-              border: "1px solid var(--theme-border)",
-              background: "var(--theme-surface-soft)",
-              color: "var(--theme-text)",
+              flex: 1,
+              minWidth: 0,
+              borderRadius: "var(--ot-radius-sm)",
+              padding: "var(--ot-space-2) var(--ot-space-3)",
+              fontSize: "var(--ot-text-body-size)",
+              border: `1px solid ${B}`,
+              background: SR,
+              color: T,
+              outline: "none",
             }}
           />
 
-          {/* Ödeme sekmesine özel filtre butonları */}
           {aktifSekme === "odeme" && (
-            <div className="flex flex-wrap gap-1.5">
-              {ODEME_FILTRELERI.map((f) => (
-                <button
-                  key={f.value}
-                  type="button"
-                  onClick={() => setOdemeFiltre(odemeFiltre === f.value ? null : f.value)}
-                  className="shrink-0 rounded-xl px-2.5 py-1.5 text-xs font-bold transition hover:opacity-80"
-                  style={
-                    odemeFiltre === f.value
-                      ? { background: "var(--theme-accent)", color: "#0d0d0d", border: "1px solid var(--theme-accent)" }
-                      : { background: "var(--theme-surface-soft)", color: "var(--theme-muted)", border: "1px solid var(--theme-border)" }
-                  }
-                >
-                  {f.icon} {f.label}
-                </button>
-              ))}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--ot-space-1)" }}>
+              {ODEME_FILTRELERI.map((f) => {
+                const aktif = odemeFiltre === f.value;
+                return (
+                  <button
+                    key={f.value}
+                    type="button"
+                    onClick={() => setOdemeFiltre(aktif ? null : f.value)}
+                    style={{
+                      borderRadius: "var(--ot-radius-sm)",
+                      padding: "var(--ot-space-1) var(--ot-space-2)",
+                      fontSize: "var(--ot-text-caption-size)",
+                      fontWeight: 700,
+                      background: aktif ? "var(--ot-brand)" : SR,
+                      color: aktif ? "#0d0d0d" : M,
+                      border: `1px solid ${aktif ? "var(--ot-brand)" : B}`,
+                      cursor: "pointer",
+                      transition: "all 0.15s",
+                    }}
+                  >
+                    {f.label}
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* ── Liste ──────────────────────────────────────────────── */}
+        {/* Liste */}
         {aktifListe.length === 0 ? (
-          <div className="p-6 text-center text-sm" style={{ color: "var(--theme-muted)" }}>
-            {arama
-              ? "Aramanıza uygun araç bulunamadı."
-              : aktifSekme === "beklemede"
-                ? "Şu an bekleyen araç yok."
-                : aktifSekme === "fiyatlandirma"
-                  ? "Fiyatlandırma bekleyen araç yok."
-                  : "Ödeme bekleyen araç yok."}
+          <div style={{ padding: "var(--ot-space-6)", textAlign: "center", fontSize: "var(--ot-text-body-size)", color: M }}>
+            {bosListeMesaj}
           </div>
         ) : (
           <ul>
-            {aktifListe.map((arac) => (
-              <li
-                key={arac.id}
-                style={{ borderBottom: "1px solid var(--theme-border)" }}
-                className="last:border-0"
-              >
-                <Link
-                  href={`/panel/araclar/${arac.id}`}
-                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 transition-colors"
-                  style={{ color: "inherit" }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.background =
-                      "var(--theme-surface-soft)";
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = "transparent";
-                  }}
-                >
-                  <div>
-                    <p className="text-sm font-bold" style={{ color: "var(--theme-text)" }}>
-                      {arac.plate}
-                    </p>
-                    <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
-                      {arac.brand} {arac.model} · {arac.customerName}
-                    </p>
-                    {arac.note && (
-                      <p className="text-[11px] italic" style={{ color: "var(--theme-muted)" }}>
-                        {arac.note}
-                      </p>
-                    )}
-                    <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>
-                      {arac.ustAdi} · {tarihSaatYaz(arac.createdAt)}
-                    </p>
-                  </div>
+            {aktifListe.map((arac) => {
+              const netTutar   = Math.max(0, (arac.paidAmount ?? 0) - (arac.discount ?? 0));
+              const toplanan   = arac.collectedAmount ?? 0;
+              const kismiOdeme = aktifSekme === "odeme" && toplanan > 0 && toplanan < netTutar;
+              const kalan      = Math.max(0, netTutar - toplanan);
 
-                  <div className="flex flex-col items-end gap-1">
-                    {aktifSekme === "beklemede" && (
-                      <span
-                        className="rounded-full px-2.5 py-1 text-[11px] font-bold"
-                        style={{
-                          background: "var(--theme-surface-soft)",
-                          color: "var(--theme-muted)",
-                          border: "1px solid var(--theme-border)",
-                        }}
-                      >
-                        Devam ediyor
-                      </span>
-                    )}
-                    {aktifSekme === "fiyatlandirma" && (
-                      <>
-                        <span
-                          className="rounded-full px-2.5 py-1 text-[11px] font-black"
-                          style={{
-                            background: "var(--theme-accent)",
-                            color: "#0d0d0d",
-                          }}
-                        >
-                          Fiyat girin
+              return (
+                <li key={arac.id} style={{ borderBottom: `1px solid ${B}` }} className="last:border-0">
+                  <Link
+                    href={`/panel/araclar/${arac.id}`}
+                    className="arac-satir"
+                    style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "var(--ot-space-2)", padding: "var(--ot-space-3) var(--ot-space-4)", color: "inherit" }}
+                  >
+                    {/* Sol: Araç bilgileri */}
+                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                      <p style={{ fontSize: "var(--ot-text-body-size)", fontWeight: 700, color: T, fontVariantNumeric: "tabular-nums" }}>
+                        {arac.plate}
+                      </p>
+                      <p style={{ fontSize: "var(--ot-text-caption-size)", color: M }}>
+                        {arac.brand} {arac.model} · {arac.customerName}
+                      </p>
+                      {arac.note && (
+                        <p style={{ fontSize: "11px", fontStyle: "italic", color: M }}>
+                          {arac.note}
+                        </p>
+                      )}
+                      <p style={{ fontSize: "11px", color: M }}>
+                        {arac.ustAdi} · {tarihSaatYaz(arac.createdAt)}
+                      </p>
+                    </div>
+
+                    {/* Sağ: Durum rozeti */}
+                    <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "var(--ot-space-1)" }}>
+                      {aktifSekme === "beklemede" && (
+                        <span style={{
+                          borderRadius: "var(--ot-radius-sm)",
+                          padding: "2px var(--ot-space-2)",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          background: SS,
+                          color: M,
+                          border: `1px solid ${B}`,
+                        }}>
+                          Devam ediyor
                         </span>
-                        {arac.finishedAt && (
-                          <span className="text-[11px]" style={{ color: "var(--theme-muted)" }}>
-                            Bitirildi: {tarihSaatYaz(arac.finishedAt)}
+                      )}
+
+                      {aktifSekme === "fiyatlandirma" && (
+                        <>
+                          <span style={{
+                            borderRadius: "var(--ot-radius-sm)",
+                            padding: "2px var(--ot-space-2)",
+                            fontSize: "11px",
+                            fontWeight: 900,
+                            background: "var(--ot-brand)",
+                            color: "#0d0d0d",
+                          }}>
+                            Fiyat girin
                           </span>
-                        )}
-                      </>
-                    )}
-                    {aktifSekme === "odeme" && (() => {
-                      const netTutar = Math.max(0, (arac.paidAmount ?? 0) - (arac.discount ?? 0));
-                      const toplanan = arac.collectedAmount ?? 0;
-                      const kismiOdeme = toplanan > 0 && toplanan < netTutar;
-                      const kalan = Math.max(0, netTutar - toplanan);
-                      return (
+                          {arac.finishedAt && (
+                            <span style={{ fontSize: "11px", color: M }}>
+                              Bitirildi: {tarihSaatYaz(arac.finishedAt)}
+                            </span>
+                          )}
+                        </>
+                      )}
+
+                      {aktifSekme === "odeme" && (
                         <>
                           {kismiOdeme ? (
-                            <span
-                              className="rounded-full px-2.5 py-1 text-[11px] font-black"
-                              style={{ background: "rgba(239,68,68,0.12)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.3)" }}
-                            >
-                              ⚠ Eksik ödeme — {para.format(kalan)} kalan
+                            <span style={{
+                              borderRadius: "var(--ot-radius-sm)",
+                              padding: "2px var(--ot-space-2)",
+                              fontSize: "11px",
+                              fontWeight: 900,
+                              background: "color-mix(in srgb, var(--ot-danger) 12%, transparent)",
+                              color: "var(--ot-danger)",
+                              border: "1px solid color-mix(in srgb, var(--ot-danger) 30%, transparent)",
+                            }}>
+                              ⚠ Eksik ödeme — {formatPara(kalan)} kalan
                             </span>
                           ) : (
-                            <span
-                              className="rounded-full px-2.5 py-1 text-[11px] font-black"
-                              style={{ background: "var(--theme-accent-soft)", color: "var(--theme-accent)", border: "1px solid var(--theme-accent)" }}
-                            >
+                            <span style={{
+                              borderRadius: "var(--ot-radius-sm)",
+                              padding: "2px var(--ot-space-2)",
+                              fontSize: "11px",
+                              fontWeight: 900,
+                              background: "color-mix(in srgb, var(--ot-brand) 12%, transparent)",
+                              color: "var(--ot-brand)",
+                              border: "1px solid color-mix(in srgb, var(--ot-brand) 30%, transparent)",
+                            }}>
                               Ödeme bekliyor
                             </span>
                           )}
                           {netTutar > 0 && (
-                            <span className="text-[11px] font-semibold" style={{ color: "var(--theme-muted)" }}>
-                              Net: {para.format(netTutar)}
-                              {kismiOdeme && ` · Ödenen: ${para.format(toplanan)}`}
+                            <span style={{ fontSize: "11px", fontWeight: 600, color: M }}>
+                              Net: {formatPara(netTutar)}
+                              {kismiOdeme && ` · Ödenen: ${formatPara(toplanan)}`}
                             </span>
                           )}
                         </>
-                      );
-                    })()}
-                  </div>
-                </Link>
-              </li>
-            ))}
+                      )}
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

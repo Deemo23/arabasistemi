@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { tarihSaatYaz } from "@/lib/tarih";
 import AraclarSekmeler from "./araclar-sekmeler";
 
 export default async function TumAraclarPage({
@@ -12,39 +11,24 @@ export default async function TumAraclarPage({
   const session = await verifyAdmin();
   const { sekme = "beklemede", q = "" } = await searchParams;
 
-  // ── 1. Beklemede: usta daha bitmedi ──────────────────────────────
   const beklemede = await prisma.vehicle.findMany({
-    where: {
-      businessId: session.businessId,
-      finishedAt: null,
-    },
+    where: { businessId: session.businessId, finishedAt: null },
     orderBy: { createdAt: "desc" },
     include: { createdBy: { select: { name: true, role: true } } },
   });
 
-  // ── 2. Fiyatlandırma: usta bitti, fiyat girilmedi ─────────────────
   const fiyatlandirma = await prisma.vehicle.findMany({
-    where: {
-      businessId: session.businessId,
-      finishedAt: { not: null },
-      pricedAt: null,
-    },
+    where: { businessId: session.businessId, finishedAt: { not: null }, pricedAt: null },
     orderBy: { finishedAt: "desc" },
     include: { createdBy: { select: { name: true, role: true } } },
   });
 
-  // ── 3. Ödeme: fiyatlandırıldı, ödeme yapılmadı ───────────────────
   const odeme = await prisma.vehicle.findMany({
-    where: {
-      businessId: session.businessId,
-      pricedAt: { not: null },
-      paidAt: null,
-    },
+    where: { businessId: session.businessId, pricedAt: { not: null }, paidAt: null },
     orderBy: { pricedAt: "desc" },
     include: { createdBy: { select: { name: true, role: true } } },
   });
 
-  // Serileştir (Decimal → number, Date → string)
   function serVehicle(v: (typeof beklemede)[number]) {
     return {
       id: v.id,
@@ -63,21 +47,40 @@ export default async function TumAraclarPage({
       discount: v.discount != null ? Number(v.discount) : null,
       collectedAmount: v.collectedAmount != null ? Number(v.collectedAmount) : null,
       paymentMethod: (v as { paymentMethod?: string | null }).paymentMethod ?? null,
-      ustAdi:
-        v.createdBy.role === "ADMIN" ? "Yönetici" : `${v.createdBy.name} Usta`,
+      ustAdi: v.createdBy.role === "ADMIN" ? "Yönetici" : `${v.createdBy.name} Usta`,
     };
   }
 
+  const B = "var(--ot-border-subtle)";
+  const M = "var(--ot-text-muted)";
+  const T = "var(--ot-text-primary)";
+
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div
+      className="mx-auto flex w-full max-w-5xl flex-col"
+      data-density="compact"
+      style={{ gap: "var(--ot-space-4)" }}
+    >
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "var(--ot-space-3)" }}>
         <div>
-          <p className="text-xs font-bold text-[var(--theme-muted)]">Araçlar</p>
-          <h1 className="text-xl font-black text-zinc-900">Tüm Araçlar</h1>
+          <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>
+            Araçlar
+          </p>
+          <h1 style={{ fontSize: "var(--ot-text-heading-size)", fontWeight: 900, color: T }}>
+            Tüm Araçlar
+          </h1>
         </div>
         <Link
           href="/panel/araclar/yeni"
-          className="rounded-xl bg-[var(--theme-accent-soft)] px-3 py-2 text-xs font-black"
+          style={{
+            borderRadius: "var(--ot-radius-sm)",
+            background: "var(--ot-brand)",
+            color: "#0d0d0d",
+            padding: "var(--ot-space-2) var(--ot-space-3)",
+            fontSize: "var(--ot-text-caption-size)",
+            fontWeight: 900,
+            border: `1px solid ${B}`,
+          }}
         >
           + Araç Ekle
         </Link>

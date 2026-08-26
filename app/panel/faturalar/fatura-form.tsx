@@ -2,20 +2,35 @@
 
 import { useActionState, useState, useRef, useEffect } from "react";
 import { faturaEkle } from "@/app/actions/fatura";
-
-const para = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 2,
-});
+import { formatPara } from "@/lib/para-format";
+import Button from "@/components/ui/Button";
 
 type Kalem = { id: number; description: string; amount: string };
-
 let kalemSayac = 1;
 
-const INP = "rounded-xl px-3 py-2.5 text-sm outline-none w-full";
-const INP_S = { border: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)", color: "var(--theme-text)" } as React.CSSProperties;
-const AYRAC = { borderTop: "1px solid var(--theme-border)" } as React.CSSProperties;
+const INP: React.CSSProperties = {
+  borderRadius: "var(--ot-radius-sm)",
+  padding: "var(--ot-space-2) var(--ot-space-3)",
+  fontSize: "var(--ot-text-body-size)",
+  outline: "none",
+  width: "100%",
+  border: "1px solid var(--ot-border-subtle)",
+  background: "var(--ot-surface-sunken)",
+  color: "var(--ot-text-primary)",
+  fontVariantNumeric: "tabular-nums",
+};
+
+const AYRAC: React.CSSProperties = { borderTop: "1px solid var(--ot-border-subtle)" };
+
+const LABEL: React.CSSProperties = {
+  fontSize: "var(--ot-text-label-size)",
+  fontWeight: 700,
+  textTransform: "uppercase",
+  letterSpacing: "var(--ot-text-label-spacing)",
+  color: "var(--ot-text-muted)",
+  display: "block",
+  marginBottom: "var(--ot-space-1)",
+};
 
 export default function FaturaForm() {
   const [state, formAction, beklemede] = useActionState(faturaEkle, undefined);
@@ -46,49 +61,59 @@ export default function FaturaForm() {
   );
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-0">
+    <form ref={formRef} action={formAction} style={{ display: "flex", flexDirection: "column", gap: 0 }}>
       <input type="hidden" name="items" value={kalemlerJson} />
 
-      {/* ── Bölüm A: Üst bilgiler ── */}
-      <div className="pb-5">
-        <p className="mb-3 text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Fatura Bilgileri</p>
+      {/* ── Bölüm A: Fatura Bilgileri ── */}
+      <div style={{ paddingBottom: "var(--ot-space-4)" }}>
+        <p style={{ marginBottom: "var(--ot-space-3)", fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: "var(--ot-text-muted)" }}>
+          Fatura Bilgileri
+        </p>
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>
-              Faturayı Kesen *
-            </label>
-            <input name="issuer" required placeholder="Firma / Kişi adı" className={INP} style={INP_S} />
+          <div>
+            <label style={LABEL}>Faturayı Kesen <span style={{ color: "var(--ot-danger)" }}>*</span></label>
+            <input name="issuer" required placeholder="Firma / Kişi adı" style={INP} />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>
-              Fatura No
-            </label>
-            <input name="invoiceNo" placeholder="Opsiyonel" className={INP} style={INP_S} />
+          <div>
+            <label style={{ ...LABEL, color: "var(--ot-text-secondary)" }}>Fatura No</label>
+            <input name="invoiceNo" placeholder="Opsiyonel" style={INP} />
           </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>
-              Fatura Tarihi *
-            </label>
+          <div>
+            <label style={LABEL}>Fatura Tarihi <span style={{ color: "var(--ot-danger)" }}>*</span></label>
             <input
-              name="date" type="date" required
+              name="date"
+              type="date"
+              required
               defaultValue={new Date().toISOString().slice(0, 10)}
-              className={INP} style={INP_S}
+              style={INP}
             />
           </div>
         </div>
       </div>
 
       {/* ── Bölüm B: Kalemler ── */}
-      <div className="py-5" style={AYRAC}>
-        <p className="mb-3 text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Kalemler</p>
-        <div className="overflow-hidden rounded-2xl" style={{ border: "1px solid var(--theme-border)" }}>
+      <div style={{ ...AYRAC, paddingTop: "var(--ot-space-4)", paddingBottom: "var(--ot-space-4)" }}>
+        <p style={{ marginBottom: "var(--ot-space-3)", fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: "var(--ot-text-muted)" }}>
+          Kalemler
+        </p>
+        <div style={{ overflow: "hidden", borderRadius: "var(--ot-radius-sm)", border: "1px solid var(--ot-border-subtle)" }}>
           {/* Tablo başlığı */}
           <div
-            className="grid px-4 py-2.5 text-[10px] font-black uppercase tracking-widest"
-            style={{ gridTemplateColumns: "1fr 160px 40px", background: "var(--theme-surface-soft)", borderBottom: "1px solid var(--theme-border)", color: "var(--theme-muted)" }}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 160px 40px",
+              padding: "var(--ot-space-2) var(--ot-space-3)",
+              background: "var(--ot-surface-sunken)",
+              borderBottom: "1px solid var(--ot-border-strong)",
+              fontSize: "var(--ot-text-caption-size)",
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: "var(--ot-text-label-spacing)",
+              color: "var(--ot-text-muted)",
+            }}
           >
             <span>Kalem Açıklaması</span>
-            <span className="text-right pr-1">Tutar (₺)</span>
+            <span style={{ textAlign: "right", paddingRight: "4px" }}>Tutar (₺)</span>
             <span />
           </div>
 
@@ -96,16 +121,21 @@ export default function FaturaForm() {
           {kalemler.map((kalem, i) => (
             <div
               key={kalem.id}
-              className="grid items-center gap-2 px-3 py-2"
-              style={{ gridTemplateColumns: "1fr 160px 40px", borderBottom: i < kalemler.length - 1 ? "1px solid var(--theme-border)" : "none" }}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr 160px 40px",
+                alignItems: "center",
+                gap: "var(--ot-space-2)",
+                padding: "var(--ot-space-2) var(--ot-space-2)",
+                borderBottom: i < kalemler.length - 1 ? "1px solid var(--ot-border-subtle)" : "none",
+              }}
             >
               <input
                 type="text"
                 placeholder={`Kalem ${i + 1} — örn. Yedek parça, Kira, İşçilik...`}
                 value={kalem.description}
                 onChange={(e) => kalemGuncelle(kalem.id, "description", e.target.value)}
-                className="rounded-lg px-3 py-2 text-sm outline-none w-full"
-                style={INP_S}
+                style={{ ...INP, borderRadius: "var(--ot-radius-sm)" }}
               />
               <input
                 type="text"
@@ -113,38 +143,66 @@ export default function FaturaForm() {
                 placeholder="0.00"
                 value={kalem.amount}
                 onChange={(e) => kalemGuncelle(kalem.id, "amount", e.target.value.replace(/[^0-9.,]/g, ""))}
-                className="rounded-lg px-3 py-2 text-right text-sm font-mono outline-none w-full"
-                style={INP_S}
+                style={{ ...INP, textAlign: "right", fontFamily: "var(--ot-font-numeric)", borderRadius: "var(--ot-radius-sm)" }}
               />
               <button
                 type="button"
                 onClick={() => kalemSil(kalem.id)}
                 disabled={kalemler.length === 1}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold transition hover:opacity-70 disabled:opacity-20"
-                style={{ color: "#ef4444", background: "rgba(239,68,68,0.08)", flexShrink: 0 }}
+                style={{
+                  height: "32px",
+                  width: "32px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  borderRadius: "var(--ot-radius-sm)",
+                  border: "none",
+                  fontSize: "0.875rem",
+                  fontWeight: 700,
+                  color: "var(--ot-danger)",
+                  background: "color-mix(in srgb, var(--ot-danger) 8%, transparent)",
+                  flexShrink: 0,
+                  transition: "opacity 0.15s",
+                  opacity: kalemler.length === 1 ? 0.2 : 1,
+                }}
               >
                 ✕
               </button>
             </div>
           ))}
 
-          {/* + Kalem Ekle + Toplam — TUTAR kolonuyla hizalı */}
+          {/* + Kalem Ekle + Toplam */}
           <div
-            className="grid items-center px-3 py-3"
-            style={{ gridTemplateColumns: "1fr 160px 40px", borderTop: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)" }}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "1fr 160px 40px",
+              alignItems: "center",
+              padding: "var(--ot-space-2) var(--ot-space-2)",
+              borderTop: "1px solid var(--ot-border-subtle)",
+              background: "var(--ot-surface-sunken)",
+            }}
           >
             <button
               type="button"
               onClick={kalemEkle}
-              className="justify-self-start rounded-lg px-3 py-1.5 text-xs font-bold transition hover:opacity-80"
-              style={{ border: "1px solid var(--theme-border)", color: "var(--theme-text)", background: "transparent" }}
+              style={{
+                justifySelf: "start",
+                borderRadius: "var(--ot-radius-sm)",
+                padding: "var(--ot-space-1) var(--ot-space-3)",
+                fontSize: "var(--ot-text-caption-size)",
+                fontWeight: 700,
+                border: "1px solid var(--ot-border-subtle)",
+                color: "var(--ot-text-primary)",
+                background: "transparent",
+                transition: "opacity 0.15s",
+              }}
             >
               + Kalem Ekle
             </button>
-            <div className="flex flex-col items-end gap-0.5">
-              <span className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>TOPLAM</span>
-              <span className="text-xl font-black leading-none" style={{ color: "var(--theme-accent)", letterSpacing: "-0.02em" }}>
-                {para.format(toplam)}
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "2px" }}>
+              <span style={{ fontSize: "9px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--ot-text-muted)" }}>TOPLAM</span>
+              <span style={{ fontSize: "1.2rem", fontWeight: 900, lineHeight: 1, color: toplam > 0 ? "var(--ot-danger)" : "var(--ot-text-muted)", letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
+                {formatPara(toplam)}
               </span>
             </div>
             <span />
@@ -152,43 +210,64 @@ export default function FaturaForm() {
         </div>
       </div>
 
-      {/* ── Bölüm C: Not (opsiyonel, daha soluk/küçük) ── */}
-      <div className="py-5" style={AYRAC}>
-        <div className="flex flex-col gap-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-wide" style={{ color: "var(--theme-muted)" }}>
-            Not (opsiyonel)
-          </label>
-          <textarea
-            name="note"
-            rows={2}
-            placeholder="Fatura hakkında not..."
-            className="rounded-xl px-3 py-2 text-xs outline-none resize-none opacity-70 focus:opacity-100 transition-opacity"
-            style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)", color: "var(--theme-text)" }}
-          />
-        </div>
+      {/* ── Bölüm C: Not ── */}
+      <div style={{ ...AYRAC, paddingTop: "var(--ot-space-4)", paddingBottom: "var(--ot-space-4)" }}>
+        <label style={{ ...LABEL, color: "var(--ot-text-secondary)" }}>Not (opsiyonel)</label>
+        <textarea
+          name="note"
+          rows={2}
+          placeholder="Fatura hakkında not..."
+          style={{
+            ...INP,
+            resize: "none",
+            fontSize: "var(--ot-text-caption-size)",
+            opacity: 0.7,
+            transition: "opacity 0.15s",
+          }}
+          onFocus={(e) => { e.currentTarget.style.opacity = "1"; }}
+          onBlur={(e) => { e.currentTarget.style.opacity = "0.7"; }}
+        />
       </div>
 
-      {/* ── Hata / başarı ── */}
-      <div className="pt-1" style={AYRAC}>
+      {/* ── Hata / başarı + kaydet ── */}
+      <div style={{ ...AYRAC, paddingTop: "var(--ot-space-3)" }}>
         {state?.hata && (
-          <p className="mb-3 rounded-xl px-4 py-3 text-sm font-semibold" style={{ background: "rgba(239,68,68,0.1)", color: "#ef4444" }}>
+          <p style={{
+            marginBottom: "var(--ot-space-3)",
+            borderRadius: "var(--ot-radius-sm)",
+            padding: "var(--ot-space-2) var(--ot-space-4)",
+            fontSize: "var(--ot-text-body-size)",
+            fontWeight: 600,
+            background: "color-mix(in srgb, var(--ot-danger) 10%, transparent)",
+            color: "var(--ot-danger)",
+          }}>
             {state.hata}
           </p>
         )}
         {state?.basarili && (
-          <p className="mb-3 rounded-xl px-4 py-3 text-sm font-semibold" style={{ background: "rgba(34,197,94,0.1)", color: "#22c55e" }}>
+          <p style={{
+            marginBottom: "var(--ot-space-3)",
+            borderRadius: "var(--ot-radius-sm)",
+            padding: "var(--ot-space-2) var(--ot-space-4)",
+            fontSize: "var(--ot-text-body-size)",
+            fontWeight: 600,
+            background: "color-mix(in srgb, var(--ot-success) 10%, transparent)",
+            color: "var(--ot-success)",
+          }}>
             ✓ Fatura kaydedildi
           </p>
         )}
 
-        <button
+        {/* Tek brand (sarı) kullanımı bu sayfada — kaydet butonu */}
+        <Button
           type="submit"
-          disabled={beklemede}
-          className="w-full rounded-xl py-3.5 text-base font-black transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
-          style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
+          variant="primary"
+          size="lg"
+          loading={beklemede}
+          fullWidth
         >
-          {beklemede ? "Kaydediliyor..." : `Faturayı Kaydet — ${para.format(toplam)}`}
-        </button>
+          {beklemede ? "Kaydediliyor..." : `Faturayı Kaydet — ${formatPara(toplam)}`}
+        </Button>
       </div>
     </form>
   );

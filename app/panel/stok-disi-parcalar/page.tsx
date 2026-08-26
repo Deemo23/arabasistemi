@@ -1,15 +1,15 @@
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-
-const para = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 0,
-});
+import StatCard from "@/components/ui/StatCard";
+import MoneyValue from "@/components/ui/MoneyValue";
+import SectionHeader from "@/components/ui/SectionHeader";
+import EmptyState from "@/components/ui/EmptyState";
 
 function tarihYaz(d: Date) {
   return `${d.getDate().toString().padStart(2, "0")}.${(d.getMonth() + 1).toString().padStart(2, "0")}.${d.getFullYear()}`;
 }
+
+const GRID = "2fr 1fr 1fr 1fr 1fr 1fr";
 
 export default async function StokDisiParcalarPage() {
   const session = await verifyAdmin();
@@ -39,161 +39,202 @@ export default async function StokDisiParcalarPage() {
   const toplamGider = parcalar.reduce((t, p) => t + Number(p.buyPrice ?? 0) * p.quantity, 0);
   const toplamSatis = parcalar.reduce(
     (t, p) => t + Math.max(0, Number(p.sellPrice ?? 0) * p.quantity - Number(p.discount ?? 0)),
-    0
+    0,
   );
+  const toplamAdet = parcalar.reduce((t, p) => t + p.quantity, 0);
 
-  const GRID = "2fr 1fr 1fr 1fr 1fr 1fr";
+  /* Tablo başlık stili */
+  const thStyle: React.CSSProperties = {
+    fontSize: "var(--ot-text-label-size)",
+    fontWeight: 700,
+    letterSpacing: "var(--ot-text-label-spacing)",
+    textTransform: "uppercase",
+    color: "var(--ot-text-muted)",
+    padding: "var(--ot-space-2) var(--ot-space-3)",
+  };
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-0">
+    <div
+      className="mx-auto flex w-full max-w-5xl flex-col"
+      data-density="compact"
+      style={{ gap: "var(--ot-space-6)" }}
+    >
       {/* Başlık */}
-      <div className="mb-5">
-        <p className="text-xs font-bold" style={{ color: "var(--theme-muted)" }}>Stok</p>
-        <h1 className="text-xl font-black" style={{ color: "var(--theme-text)" }}>Stok Dışı Parçalar</h1>
-        <p className="mt-0.5 text-xs" style={{ color: "var(--theme-muted)" }}>
+      <div>
+        <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)", fontWeight: 600 }}>Stok</p>
+        <h1 style={{ fontSize: "var(--ot-text-display-size)", fontWeight: "var(--ot-text-display-weight)" as React.CSSProperties["fontWeight"], color: "var(--ot-text-primary)", lineHeight: "var(--ot-text-display-lh)" }}>
+          Stok Dışı Parçalar
+        </h1>
+        <p style={{ marginTop: "var(--ot-space-1)", fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)" }}>
           Stoktan çekilmeden araçlara elle eklenen parçalar
         </p>
       </div>
 
-      {/* Özet kartlar + tablo — ortak kapsayıcı */}
-      <div className="overflow-hidden rounded-2xl" style={{ border: "1px solid var(--theme-border)" }}>
+      {/* Özet kartlar — 3'lü grid */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Toplam Kayıt"
+          value={parcalar.length}
+          numericValue={parcalar.length}
+          description={`${toplamAdet} adet parça`}
+          colorScheme="default"
+        />
+        <StatCard
+          label="Toplam Alış (Gider)"
+          value={<MoneyValue amount={toplamGider} semantics="expense" size="lg" dimZero />}
+          numericValue={toplamGider}
+          description="Cari Ekstrede gidere işlenir"
+          colorScheme="danger"
+        />
+        {/* Sarı (brand) yalnızca bu tek StatCard'da — sayfadaki tek brand kullanımı */}
+        <StatCard
+          label="Toplam Satış Tahsilatı"
+          value={<MoneyValue amount={toplamSatis} semantics="brand" size="lg" dimZero />}
+          numericValue={toplamSatis}
+          colorScheme="brand"
+        />
+      </div>
 
-        {/* Özet kartlar */}
-        <div
-          className="grid grid-cols-1 gap-0 sm:grid-cols-3"
-          style={{ borderBottom: "2px solid var(--theme-border)", background: "var(--theme-surface-soft)" }}
-        >
-          <div className="flex flex-col gap-1 p-5" style={{ borderRight: "1px solid var(--theme-border)" }}>
-            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Toplam Kayıt</p>
-            <p className="font-black leading-none" style={{ color: "var(--theme-text)", fontSize: "clamp(1.25rem,2.5vw,1.75rem)", letterSpacing: "-0.02em" }}>
-              {parcalar.length}
-            </p>
-          </div>
-          <div className="flex flex-col gap-1 p-5" style={{ borderRight: "1px solid var(--theme-border)", background: "rgba(239,68,68,0.04)" }}>
-            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Toplam Alış (Gider)</p>
-            <p className="font-black leading-none" style={{ color: "#ef4444", fontSize: "clamp(1.25rem,2.5vw,1.75rem)", letterSpacing: "-0.02em" }}>
-              {para.format(toplamGider)}
-            </p>
-            <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>Cari Ekstrede gidere işlenir</p>
-          </div>
-          <div className="flex flex-col gap-1 p-5" style={{ background: "rgba(245,197,24,0.04)" }}>
-            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Toplam Satış Tahsilatı</p>
-            <p className="font-black leading-none" style={{ color: "var(--theme-accent)", fontSize: "clamp(1.25rem,2.5vw,1.75rem)", letterSpacing: "-0.02em" }}>
-              {para.format(toplamSatis)}
-            </p>
-          </div>
-        </div>
+      {/* Tablo */}
+      <div
+        className="overflow-hidden"
+        style={{
+          borderRadius: "var(--ot-radius-md)",
+          border: "1px solid var(--ot-border-subtle)",
+          background: "var(--ot-surface-raised)",
+          boxShadow: "var(--ot-shadow-sm)",
+        }}
+      >
+        <SectionHeader
+          title={`Parça Listesi — ${parcalar.length} kayıt`}
+          className="px-5 py-4"
+          style={{ borderBottom: "1px solid var(--ot-border-subtle)" } as React.CSSProperties}
+        />
 
-        {/* Tablo */}
         {parcalar.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 p-12 text-center" style={{ background: "var(--theme-surface)" }}>
-            <span style={{ fontSize: 32, opacity: 0.25 }}>📦</span>
-            <p className="text-sm" style={{ color: "var(--theme-muted)" }}>Henüz stok dışı parça kaydı yok.</p>
-          </div>
+          <EmptyState
+            title="Henüz stok dışı parça kaydı yok."
+            description="Araçlara stoktan çekilmeden elle parça eklendiğinde burada görünür."
+          />
         ) : (
-          <div className="overflow-x-auto" style={{ background: "var(--theme-surface)" }}>
-            {/* Sticky başlık */}
-            <div
-              className="grid px-5 py-2.5 text-[10px] font-black uppercase tracking-widest"
-              style={{
-                gridTemplateColumns: GRID,
-                color: "var(--theme-muted)",
-                borderBottom: "1px solid var(--theme-border)",
-                background: "var(--theme-surface-soft)",
-                position: "sticky",
-                top: 0,
-                zIndex: 10,
-              }}
-            >
-              <span>Parça / Araç</span>
-              <span>Marka / Tür</span>
-              <span>Adet</span>
-              <span style={{ background: "rgba(239,68,68,0.06)", padding: "2px 4px", borderRadius: 4 }}>Alış</span>
-              <span style={{ background: "rgba(245,197,24,0.08)", padding: "2px 4px", borderRadius: 4 }}>Satış</span>
-              <span>Tarih</span>
-            </div>
-
-            {/* Veri satırları — zebra striping */}
-            {parcalar.map((p, i) => {
-              const alis = Number(p.buyPrice ?? 0);
-              const satis = Number(p.sellPrice ?? 0);
-              const iskonto = Number(p.discount ?? 0);
-              const netSatis = Math.max(0, satis * p.quantity - iskonto);
-              const zebraAcik = i % 2 === 0;
-              return (
-                <div
-                  key={p.id}
-                  className="grid px-5 py-3 text-sm"
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              {/* Sticky başlık */}
+              <thead>
+                <tr
                   style={{
-                    gridTemplateColumns: GRID,
-                    borderBottom: "1px solid var(--theme-border)",
-                    background: zebraAcik ? "var(--theme-surface)" : "var(--theme-surface-soft)",
-                    color: "var(--theme-text)",
+                    background: "var(--ot-surface-sunken)",
+                    borderBottom: "2px solid var(--ot-border-strong)",
+                    position: "sticky",
+                    top: 0,
+                    zIndex: 10,
                   }}
                 >
-                  {/* Parça / Araç */}
-                  <div>
-                    <p className="font-bold text-sm leading-snug">{p.name}</p>
-                    {p.number && (
-                      <p className="font-mono text-[11px] leading-none mt-0.5" style={{ color: "var(--theme-muted)" }}>#{p.number}</p>
-                    )}
-                    <p className="text-[11px] mt-1 font-semibold" style={{ color: "var(--theme-muted)", letterSpacing: "0.01em" }}>
-                      {p.vehicle.plate} · {p.vehicle.customerName}
-                    </p>
-                  </div>
-                  {/* Marka / Tür */}
-                  <div className="self-center">
-                    {p.brand && <p className="text-xs font-semibold">{p.brand}</p>}
-                    {p.partType && <p className="text-xs" style={{ color: "var(--theme-muted)" }}>{p.partType}</p>}
-                    {!p.brand && !p.partType && <span style={{ color: "var(--theme-muted)" }}>—</span>}
-                  </div>
-                  {/* Adet */}
-                  <p className="self-center text-xs font-semibold">{p.quantity}</p>
-                  {/* Alış — hafif kırmızı sütun zemini */}
-                  <p
-                    className="self-center font-semibold"
-                    style={{ color: "#ef4444", background: "rgba(239,68,68,0.05)", padding: "2px 4px", borderRadius: 4, display: "inline-block" }}
-                  >
-                    {alis > 0 ? para.format(alis * p.quantity) : "—"}
-                  </p>
-                  {/* Satış — hafif sarı sütun zemini */}
-                  <div className="self-center">
-                    <p
-                      className="font-semibold"
-                      style={{ color: "var(--theme-accent)", background: "rgba(245,197,24,0.07)", padding: "2px 4px", borderRadius: 4, display: "inline-block" }}
-                    >
-                      {satis > 0 ? para.format(netSatis) : "—"}
-                    </p>
-                    {iskonto > 0 && (
-                      <p className="text-[11px] mt-0.5" style={{ color: "var(--theme-muted)" }}>
-                        -{para.format(iskonto)} iskonto
-                      </p>
-                    )}
-                  </div>
-                  {/* Tarih */}
-                  <p className="self-center text-xs" style={{ color: "var(--theme-muted)" }}>
-                    {tarihYaz(p.createdAt)}
-                  </p>
-                </div>
-              );
-            })}
+                  {[
+                    { label: "Parça / Araç", bg: undefined },
+                    { label: "Marka / Tür",  bg: undefined },
+                    { label: "Adet",         bg: undefined },
+                    { label: "Alış",         bg: "rgba(239,68,68,0.07)" },
+                    { label: "Satış",        bg: "rgba(245,197,24,0.08)" },
+                    { label: "Tarih",        bg: undefined },
+                  ].map(({ label, bg }) => (
+                    <th key={label} style={{ ...thStyle, background: bg, borderRadius: bg ? "var(--ot-radius-sm)" : undefined }}>
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
 
-            {/* Toplam satırı — güçlü ayraç + farklı zemin */}
-            <div
-              className="grid px-5 py-3.5 text-sm font-black"
-              style={{
-                gridTemplateColumns: GRID,
-                borderTop: "2px solid var(--theme-accent)",
-                background: "rgba(245,197,24,0.06)",
-              }}
-            >
-              <span style={{ color: "var(--theme-text)" }}>TOPLAM</span>
-              <span />
-              <span style={{ color: "var(--theme-text)" }}>{parcalar.reduce((t, p) => t + p.quantity, 0)}</span>
-              <span style={{ color: "#ef4444" }}>{para.format(toplamGider)}</span>
-              <span style={{ color: "var(--theme-accent)" }}>{para.format(toplamSatis)}</span>
-              <span />
-            </div>
+              <tbody>
+                {parcalar.map((p, i) => {
+                  const alis    = Number(p.buyPrice  ?? 0);
+                  const satis   = Number(p.sellPrice ?? 0);
+                  const iskonto = Number(p.discount  ?? 0);
+                  const netSatis = Math.max(0, satis * p.quantity - iskonto);
+                  const zebraEven = i % 2 === 1;
+
+                  return (
+                    <tr
+                      key={p.id}
+                      className={zebraEven ? "sdp-row-even" : "sdp-row-odd"}
+                    >
+                      {/* Parça / Araç */}
+                      <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", verticalAlign: "middle" }}>
+                        <p style={{ fontWeight: 700, fontSize: "var(--ot-text-body-size)", lineHeight: 1.3 }}>{p.name}</p>
+                        {p.number && (
+                          <p style={{ fontFamily: "monospace", fontSize: "11px", color: "var(--ot-text-muted)", marginTop: "2px" }}>#{p.number}</p>
+                        )}
+                        <p style={{ fontSize: "11px", marginTop: "4px", fontWeight: 600, color: "var(--ot-text-muted)", letterSpacing: "0.01em" }}>
+                          {p.vehicle.plate} · {p.vehicle.customerName}
+                        </p>
+                      </td>
+
+                      {/* Marka / Tür */}
+                      <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", verticalAlign: "middle" }}>
+                        {p.brand   && <p style={{ fontSize: "var(--ot-text-body-size)", fontWeight: 600 }}>{p.brand}</p>}
+                        {p.partType && <p style={{ fontSize: "var(--ot-text-body-size)", color: "var(--ot-text-muted)" }}>{p.partType}</p>}
+                        {!p.brand && !p.partType && <span style={{ color: "var(--ot-text-muted)" }}>—</span>}
+                      </td>
+
+                      {/* Adet */}
+                      <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", verticalAlign: "middle", fontVariantNumeric: "tabular-nums", fontWeight: 600, fontSize: "var(--ot-text-body-size)" }}>
+                        {p.quantity}
+                      </td>
+
+                      {/* Alış */}
+                      <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", verticalAlign: "middle", background: "rgba(239,68,68,0.04)" }}>
+                        {alis > 0
+                          ? <MoneyValue amount={alis * p.quantity} semantics="expense" size="sm" bold />
+                          : <span style={{ color: "var(--ot-text-muted)" }}>—</span>}
+                      </td>
+
+                      {/* Satış */}
+                      <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", verticalAlign: "middle", background: "rgba(245,197,24,0.05)" }}>
+                        {satis > 0
+                          ? <MoneyValue amount={netSatis} semantics="neutral" size="sm" bold />
+                          : <span style={{ color: "var(--ot-text-muted)" }}>—</span>}
+                        {iskonto > 0 && (
+                          <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)", marginTop: "2px" }}>
+                            -<MoneyValue amount={iskonto} semantics="expense" size="sm" /> iskonto
+                          </p>
+                        )}
+                      </td>
+
+                      {/* Tarih */}
+                      <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", verticalAlign: "middle", fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)", fontVariantNumeric: "tabular-nums" }}>
+                        {tarihYaz(p.createdAt)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+
+              {/* Toplam satırı */}
+              <tfoot>
+                <tr
+                  style={{
+                    background: "var(--ot-surface-sunken)",
+                    borderTop: "2px solid var(--ot-border-strong)",
+                    fontWeight: 800,
+                  }}
+                >
+                  <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", fontSize: "var(--ot-text-label-size)", letterSpacing: "var(--ot-text-label-spacing)", textTransform: "uppercase", color: "var(--ot-text-primary)" }}>
+                    Toplam
+                  </td>
+                  <td />
+                  <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", fontVariantNumeric: "tabular-nums", color: "var(--ot-text-primary)" }}>
+                    {toplamAdet}
+                  </td>
+                  <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", background: "rgba(239,68,68,0.04)" }}>
+                    <MoneyValue amount={toplamGider} semantics="expense" size="sm" bold />
+                  </td>
+                  <td style={{ padding: "var(--ot-space-2) var(--ot-space-3)", background: "rgba(245,197,24,0.05)" }}>
+                    <MoneyValue amount={toplamSatis} semantics="neutral" size="sm" bold />
+                  </td>
+                  <td />
+                </tr>
+              </tfoot>
+            </table>
           </div>
         )}
       </div>

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 /* ── Temel değişkenler (light varsayılan) ────────────────────────── */
 :root {
@@ -324,6 +325,12 @@ button {
   cursor: pointer;
 }
 
+/* stok-disi-parcalar tablo satırları */
+.sdp-row-odd  { background: var(--ot-surface-raised);  border-bottom: 1px solid var(--ot-border-subtle); color: var(--ot-text-primary); }
+.sdp-row-even { background: var(--ot-surface-overlay); border-bottom: 1px solid var(--ot-border-subtle); color: var(--ot-text-primary); }
+.sdp-row-odd:hover,
+.sdp-row-even:hover { background: var(--ot-surface-sunken); }
+
 /* Büyük harf zorunlu input'lar */
 input.uppercase-input,
 textarea.uppercase-input {
@@ -353,4 +360,29 @@ html.dark .readonly-display {
 /* ── Flicker önleme — tema script'i body'den önce çalışır ───────── */
 html:not(.dark):not(.light) {
   /* Henüz sınıf atanmamışsa sistem tercihini kullan */
+}
+
+/* ── Ana sayfa hover yardımcıları (event handler olmadan) ─────── */
+.yap-hover-dim {
+  transition: opacity 0.15s;
+}
+.yap-hover-dim:hover {
+  opacity: 0.75;
+}
+
+.yap-quicklink {
+  transition: opacity 0.15s, transform 0.15s;
+  cursor: pointer;
+}
+.yap-quicklink:hover {
+  opacity: 0.85;
+  transform: translateY(-2px);
+}
+
+/* ── Araç listesi satır hover ─────────────────────────────────── */
+.arac-satir {
+  transition: background 0.12s;
+}
+.arac-satir:hover {
+  background: var(--ot-surface-sunken) !important;
 }

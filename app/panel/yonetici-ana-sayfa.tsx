@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { verifySession } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-
-const para = (n: number) =>
-  new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(n);
+import MoneyValue from "@/components/ui/MoneyValue";
+import SectionHeader from "@/components/ui/SectionHeader";
 
 export default async function YoneticiAnaSayfa() {
   const session = await verifySession();
@@ -57,138 +56,123 @@ export default async function YoneticiAnaSayfa() {
   const buAyKasaGeliri = kasaSatislari.reduce((t, k) => t + Number(k.amount), 0);
   const buAyBrutKar = buAyTahsilat + buAyKasaGeliri;
   const faturaGider = faturalar.reduce((t, f) => t + f.items.reduce((s, i) => s + Number(i.amount), 0), 0);
-  const stokDisiParçaGider = buAyTamamlananlar.reduce((t, a) =>
+  const stokDisiParcaGider = buAyTamamlananlar.reduce((t, a) =>
     t + a.parts.reduce((s, p) => {
       if (p.stockItemId) return s;
       return s + Number(p.buyPrice ?? 0) * p.quantity;
     }, 0), 0);
-  const toplamGider = faturaGider + stokDisiParçaGider;
+  const toplamGider = faturaGider + stokDisiParcaGider;
   const netKar = buAyBrutKar - toplamGider;
   const toplamAlacak = bekleyenOdemeler.reduce((t, a) => t + Number(a.paidAmount ?? 0) - Number(a.collectedAmount ?? 0), 0);
 
   const tarihYaz = (d: Date) =>
     `${d.getDate().toString().padStart(2, "0")}.${(d.getMonth() + 1).toString().padStart(2, "0")}`;
 
-  // Bölüm başlığı bileşeni
-  const BolumBaslik = ({ children }: { children: string }) => (
-    <p className="text-[11px] font-black uppercase tracking-[0.12em]" style={{ color: "var(--theme-text)", opacity: 0.5 }}>
-      {children}
-    </p>
-  );
+  const S = "var(--ot-surface-raised)";
+  const B = "var(--ot-border-subtle)";
+  const M = "var(--ot-text-muted)";
+  const T = "var(--ot-text-primary)";
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
-
-      {/* ── Başlık ── */}
-      <div className="flex items-end justify-between gap-4">
+    <div
+      className="mx-auto flex w-full max-w-5xl flex-col"
+      data-density="compact"
+      style={{ gap: "var(--ot-space-4)" }}
+    >
+      {/* Başlık */}
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: "var(--ot-space-4)" }}>
         <div>
-          <p className="text-xs font-black uppercase tracking-widest" style={{ color: "var(--theme-accent)" }}>
+          <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>
             Yönetici Paneli
           </p>
-          <h1 className="mt-0.5 text-2xl font-black" style={{ color: "var(--theme-text)" }}>Ana Sayfa</h1>
+          <h1 style={{ marginTop: "2px", fontSize: "var(--ot-text-heading-size)", fontWeight: 900, color: T }}>
+            Ana Sayfa
+          </h1>
         </div>
-        {/* Tarih — aynı taban çizgisi, rozet içinde */}
-        <div
-          className="mb-0.5 rounded-lg px-3 py-1.5"
-          style={{ background: "var(--theme-surface-soft)", border: "1px solid var(--theme-border)" }}
-        >
-          <p className="text-[11px] font-bold" style={{ color: "var(--theme-muted)" }}>
+        <div style={{ borderRadius: "var(--ot-radius-sm)", padding: "var(--ot-space-1) var(--ot-space-3)", background: "var(--ot-surface-overlay)", border: `1px solid ${B}` }}>
+          <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 600, color: M }}>
             {new Date().toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })}
           </p>
         </div>
       </div>
 
-      {/* ── Bu Ay Finansal Şerit ── */}
-      <div className="overflow-hidden rounded-2xl" style={{ border: "1px solid var(--theme-border)" }}>
-        <div className="px-5 py-2.5" style={{ background: "var(--theme-surface-soft)", borderBottom: "1px solid var(--theme-border)" }}>
-          <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>
+      {/* Bu Ay Finansal Şerit */}
+      <div style={{ overflow: "hidden", borderRadius: "var(--ot-radius-md)", border: `1px solid ${B}`, boxShadow: "var(--ot-shadow-sm)" }}>
+        <div style={{ padding: "var(--ot-space-2) var(--ot-space-4)", background: "var(--ot-surface-sunken)", borderBottom: `1px solid ${B}` }}>
+          <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>
             Bu Ay · {bugun.toLocaleDateString("tr-TR", { month: "long", year: "numeric" })}
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4" style={{ background: "var(--theme-surface)" }}>
-          {/* Tamamlanan — nötr */}
-          <Link href="/panel/tamamlanan-araclar" className="flex flex-col gap-1 p-5 transition hover:opacity-75"
-            style={{ borderRight: "1px solid var(--theme-border)" }}>
-            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Tamamlanan</p>
-            <p className="font-black leading-none" style={{ color: "var(--theme-text)", fontSize: "clamp(1.1rem,2.5vw,1.4rem)", letterSpacing: "-0.02em" }}>
+        <div className="grid grid-cols-2 sm:grid-cols-4" style={{ background: S }}>
+          <Link href="/panel/tamamlanan-araclar" className="yap-hover-dim"
+            style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-1)", padding: "var(--ot-space-4)", borderRight: `1px solid ${B}` }}>
+            <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>Tamamlanan</p>
+            <p style={{ fontWeight: 900, lineHeight: 1, color: T, fontSize: "clamp(1.1rem,2.5vw,1.4rem)", letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
               {buAyTamamlananlar.length}
             </p>
-            <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>araç</p>
+            <p style={{ fontSize: "var(--ot-text-caption-size)", color: M }}>araç</p>
           </Link>
-          {/* Brüt Kâr — ara değer, orta ağırlık */}
-          <Link href="/panel/ciro" className="flex flex-col gap-1 p-5 transition hover:opacity-75"
-            style={{ borderRight: "1px solid var(--theme-border)" }}>
-            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Brüt Kâr</p>
-            <p className="font-black leading-none" style={{ color: buAyBrutKar > 0 ? "var(--theme-accent)" : "var(--theme-muted)", fontSize: "clamp(1.1rem,2.5vw,1.4rem)", letterSpacing: "-0.02em" }}>
-              {para(buAyBrutKar)}
-            </p>
-            <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>tahsilat + kasa</p>
+
+          <Link href="/panel/ciro" className="yap-hover-dim"
+            style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-1)", padding: "var(--ot-space-4)", borderRight: `1px solid ${B}` }}>
+            <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>Brüt Kâr</p>
+            <MoneyValue amount={buAyBrutKar} semantics={buAyBrutKar > 0 ? "income" : "neutral"} size="lg" bold dimZero />
+            <p style={{ fontSize: "var(--ot-text-caption-size)", color: M }}>tahsilat + kasa</p>
           </Link>
-          {/* Gider — 0'da nötr, >0'da kırmızı */}
-          <Link href="/panel/faturalar" className="flex flex-col gap-1 p-5 transition hover:opacity-75"
-            style={{ borderRight: "1px solid var(--theme-border)" }}>
-            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Gider</p>
-            <p className="font-black leading-none" style={{ color: toplamGider > 0 ? "#ef4444" : "var(--theme-muted)", fontSize: "clamp(1.1rem,2.5vw,1.4rem)", letterSpacing: "-0.02em" }}>
-              {para(toplamGider)}
-            </p>
-            <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>faturalar toplamı</p>
+
+          <Link href="/panel/faturalar" className="yap-hover-dim"
+            style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-1)", padding: "var(--ot-space-4)", borderRight: `1px solid ${B}` }}>
+            <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>Gider</p>
+            <MoneyValue amount={toplamGider} semantics={toplamGider > 0 ? "expense" : "neutral"} size="lg" bold dimZero />
+            <p style={{ fontSize: "var(--ot-text-caption-size)", color: M }}>faturalar toplamı</p>
           </Link>
-          {/* Net Kâr — odak noktası, en büyük */}
-          <Link href="/panel/ciro" className="flex flex-col gap-1 p-5 transition hover:opacity-75"
-            style={{ background: netKar > 0 ? "rgba(245,197,24,0.05)" : netKar < 0 ? "rgba(239,68,68,0.05)" : "var(--theme-surface)" }}>
-            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Net Kâr</p>
-            <p className="font-black leading-none" style={{
-              color: netKar > 0 ? "var(--theme-accent)" : netKar < 0 ? "#ef4444" : "var(--theme-muted)",
-              fontSize: "clamp(1.6rem,3.5vw,2.1rem)",
-              letterSpacing: "-0.03em",
+
+          <Link href="/panel/ciro" className="yap-hover-dim"
+            style={{
+              display: "flex", flexDirection: "column", gap: "var(--ot-space-1)", padding: "var(--ot-space-4)",
+              background: netKar > 0 ? "color-mix(in srgb, var(--ot-brand) 5%, transparent)" : netKar < 0 ? "color-mix(in srgb, var(--ot-danger) 5%, transparent)" : S,
             }}>
-              {para(netKar)}
+            <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>Net Kâr</p>
+            <p style={{ fontWeight: 900, lineHeight: 1, fontSize: "clamp(1.6rem,3.5vw,2.1rem)", letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", color: netKar > 0 ? "var(--ot-brand)" : netKar < 0 ? "var(--ot-danger)" : M }}>
+              <MoneyValue amount={netKar} semantics={netKar > 0 ? "brand" : netKar < 0 ? "expense" : "neutral"} size="lg" bold />
             </p>
-            <p className="text-[11px]" style={{ color: "var(--theme-muted)" }}>brüt − gider</p>
+            <p style={{ fontSize: "var(--ot-text-caption-size)", color: M }}>brüt − gider</p>
           </Link>
         </div>
       </div>
 
-      {/* ── Araç Akışı + Genel Durum ── */}
+      {/* Araç Akışı + Genel Durum */}
       <div className="grid gap-4 md:grid-cols-3 md:items-stretch">
-
-        {/* Araç Akışı — yatay süreç çizgisi */}
-        <div className="md:col-span-2 flex flex-col gap-3">
-          <BolumBaslik>Araç Akışı</BolumBaslik>
-          {/* Tek sıra 4 kart + ok işaretleri */}
-          <div className="grid grid-cols-4 items-stretch gap-0 overflow-hidden rounded-2xl" style={{ border: "1px solid var(--theme-border)" }}>
+        <div className="md:col-span-2 flex flex-col" style={{ gap: "var(--ot-space-3)" }}>
+          <SectionHeader title="Araç Akışı" />
+          <div className="grid grid-cols-4 items-stretch overflow-hidden" style={{ borderRadius: "var(--ot-radius-md)", border: `1px solid ${B}`, boxShadow: "var(--ot-shadow-sm)" }}>
             {[
-              { href: "/panel/araclar", baslik: "Beklemede", deger: beklemedeSayisi, aciklama: "Usta çalışıyor", vurguRenk: "var(--theme-text)", vurguBg: "var(--theme-surface)" },
-              { href: "/panel/araclar", baslik: "Fiyatlandırma", deger: fiyatlandirmaSayisi, aciklama: "Fiyat girilecek", vurguRenk: "var(--theme-accent)", vurguBg: "rgba(245,197,24,0.07)" },
-              { href: "/panel/araclar", baslik: "Ödeme", deger: odemeSayisi, aciklama: "Tahsilat bekliyor", vurguRenk: "#60a5fa", vurguBg: "rgba(96,165,250,0.07)" },
-              { href: "/panel/tamamlanan-araclar", baslik: "Tamamlanan", deger: tamamlananSayisi, aciklama: "Kapanmış işler", vurguRenk: "#4ade80", vurguBg: "rgba(74,222,128,0.06)" },
+              { href: "/panel/araclar", baslik: "Beklemede", deger: beklemedeSayisi, aciklama: "Usta çalışıyor", vurgu: T, bg: "transparent", tamamlanan: false },
+              { href: "/panel/araclar", baslik: "Fiyatlandırma", deger: fiyatlandirmaSayisi, aciklama: "Fiyat girilecek", vurgu: "var(--ot-warning)", bg: "color-mix(in srgb, var(--ot-warning) 7%, transparent)", tamamlanan: false },
+              { href: "/panel/araclar", baslik: "Ödeme", deger: odemeSayisi, aciklama: "Tahsilat bekliyor", vurgu: "var(--ot-info)", bg: "color-mix(in srgb, var(--ot-info) 7%, transparent)", tamamlanan: false },
+              { href: "/panel/tamamlanan-araclar", baslik: "Tamamlanan", deger: tamamlananSayisi, aciklama: "Kapanmış işler", vurgu: "var(--ot-success)", bg: "color-mix(in srgb, var(--ot-success) 6%, transparent)", tamamlanan: true },
             ].map((k, i) => {
               const sonKart = i === 3;
-              // Tamamlanan kart: değerden bağımsız, her zaman hafif yeşil (başarı hissi)
-              const tamamlananKart = i === 3;
-              const aktif = tamamlananKart ? true : k.deger > 0;
+              const aktif = k.tamamlanan || k.deger > 0;
               return (
-                <div key={k.baslik} className="relative flex" style={{ borderRight: !sonKart ? "1px solid var(--theme-border)" : "none" }}>
-                  <Link
-                    href={k.href}
-                    className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4 transition hover:opacity-75"
+                <div key={k.baslik} className="relative flex" style={{ borderRight: !sonKart ? `1px solid ${B}` : "none" }}>
+                  <Link href={k.href} className="yap-hover-dim"
                     style={{
-                      background: aktif ? k.vurguBg : "var(--theme-surface)",
-                      borderTop: tamamlananKart ? "2px solid rgba(74,222,128,0.5)" : "none",
-                    }}
-                  >
-                    <p className="text-[9px] font-black uppercase tracking-widest truncate" style={{ color: aktif ? k.vurguRenk : "var(--theme-muted)", opacity: tamamlananKart ? 0.8 : 1 }}>
+                      display: "flex", flex: 1, flexDirection: "column", gap: "var(--ot-space-1)",
+                      padding: "var(--ot-space-3)",
+                      background: aktif ? k.bg : S,
+                      borderTop: k.tamamlanan ? "2px solid color-mix(in srgb, var(--ot-success) 50%, transparent)" : "none",
+                    }}>
+                    <p style={{ fontSize: "9px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: aktif ? k.vurgu : M, opacity: k.tamamlanan ? 0.8 : 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {k.baslik}
                     </p>
-                    <p className="text-2xl font-black tabular-nums leading-none" style={{ color: aktif ? k.vurguRenk : "var(--theme-muted)" }}>
+                    <p style={{ fontSize: "1.5rem", fontWeight: 900, lineHeight: 1, fontVariantNumeric: "tabular-nums", color: aktif ? k.vurgu : M }}>
                       {k.deger}
                     </p>
-                    <p className="text-[10px] truncate" style={{ color: "var(--theme-muted)" }}>{k.aciklama}</p>
+                    <p style={{ fontSize: "10px", color: M, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{k.aciklama}</p>
                   </Link>
-                  {/* Ok işareti araya */}
                   {!sonKart && (
-                    <div className="absolute -right-3 top-1/2 z-10 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-black"
-                      style={{ background: "var(--theme-surface-soft)", border: "1px solid var(--theme-border)", color: "var(--theme-muted)" }}>
+                    <div style={{ position: "absolute", right: "-10px", top: "50%", transform: "translateY(-50%)", zIndex: 10, display: "flex", alignItems: "center", justifyContent: "center", height: "20px", width: "20px", borderRadius: "50%", background: "var(--ot-surface-overlay)", border: `1px solid ${B}`, color: M, fontSize: "10px", fontWeight: 900 }}>
                       →
                     </div>
                   )}
@@ -198,48 +182,44 @@ export default async function YoneticiAnaSayfa() {
           </div>
         </div>
 
-        {/* Genel Durum — sağ sütun, h-full hizalama */}
-        <div className="flex flex-col gap-3">
-          <BolumBaslik>Genel Durum</BolumBaslik>
-          <div className="flex flex-1 flex-col gap-2 justify-between">
-            {/* Ustalar */}
-            <Link href="/panel/ustalar"
-              className="flex items-center justify-between rounded-xl px-4 py-3 transition hover:opacity-75"
-              style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}>
+        {/* Genel Durum */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-3)" }}>
+          <SectionHeader title="Genel Durum" />
+          <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "space-between", gap: "var(--ot-space-2)" }}>
+            <Link href="/panel/ustalar" className="yap-hover-dim"
+              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: "var(--ot-radius-sm)", padding: "var(--ot-space-2) var(--ot-space-3)", background: S, border: `1px solid ${B}` }}>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Ustalar</p>
-                <p className="text-[11px] mt-0.5" style={{ color: "var(--theme-muted)" }}>Aktif usta hesabı</p>
+                <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>Ustalar</p>
+                <p style={{ fontSize: "var(--ot-text-caption-size)", marginTop: "2px", color: M }}>Aktif usta hesabı</p>
               </div>
-              <p className="font-black tabular-nums" style={{ color: "var(--theme-text)", fontSize: "clamp(1rem,2vw,1.2rem)", letterSpacing: "-0.02em" }}>
+              <p style={{ fontWeight: 900, fontVariantNumeric: "tabular-nums", color: T, fontSize: "clamp(1rem,2vw,1.2rem)", letterSpacing: "-0.02em" }}>
                 {ustaSayisi}
               </p>
             </Link>
-            {/* Stok Değeri */}
-            <Link href="/panel/stok"
-              className="flex items-center justify-between rounded-xl px-4 py-3 transition hover:opacity-75"
-              style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}>
+
+            <Link href="/panel/stok" className="yap-hover-dim"
+              style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderRadius: "var(--ot-radius-sm)", padding: "var(--ot-space-2) var(--ot-space-3)", background: S, border: `1px solid ${B}` }}>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>Stok Değeri</p>
-                <p className="text-[11px] mt-0.5" style={{ color: "var(--theme-muted)" }}>Depodaki maliyet</p>
+                <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>Stok Değeri</p>
+                <p style={{ fontSize: "var(--ot-text-caption-size)", marginTop: "2px", color: M }}>Depodaki maliyet</p>
               </div>
-              <p className="font-black tabular-nums" style={{ color: stokDegeri > 0 ? "var(--theme-accent)" : "var(--theme-muted)", fontSize: "clamp(0.85rem,1.5vw,1rem)", letterSpacing: "-0.02em" }}>
-                {para(stokDegeri)}
-              </p>
+              <MoneyValue amount={stokDegeri} semantics="neutral" size="sm" bold dimZero />
             </Link>
-            {/* Düşük Stok — alarm */}
-            <Link href="/panel/uyarilar"
-              className="flex items-center justify-between rounded-xl px-4 py-3 transition hover:opacity-75"
+
+            <Link href="/panel/uyarilar" className="yap-hover-dim"
               style={{
-                background: dusukStokSayisi > 0 ? "rgba(239,68,68,0.07)" : "var(--theme-surface)",
-                border: dusukStokSayisi > 0 ? "1px solid rgba(239,68,68,0.35)" : "1px solid var(--theme-border)",
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                borderRadius: "var(--ot-radius-sm)", padding: "var(--ot-space-2) var(--ot-space-3)",
+                background: dusukStokSayisi > 0 ? "color-mix(in srgb, var(--ot-danger) 7%, transparent)" : S,
+                border: dusukStokSayisi > 0 ? "1px solid color-mix(in srgb, var(--ot-danger) 35%, transparent)" : `1px solid ${B}`,
               }}>
               <div>
-                <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: dusukStokSayisi > 0 ? "#ef4444" : "var(--theme-muted)" }}>
+                <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: dusukStokSayisi > 0 ? "var(--ot-danger)" : M }}>
                   Düşük Stok {dusukStokSayisi > 0 ? "⚠" : ""}
                 </p>
-                <p className="text-[11px] mt-0.5" style={{ color: "var(--theme-muted)" }}>Ürün kritik seviyede</p>
+                <p style={{ fontSize: "var(--ot-text-caption-size)", marginTop: "2px", color: M }}>Ürün kritik seviyede</p>
               </div>
-              <p className="font-black tabular-nums" style={{ color: dusukStokSayisi > 0 ? "#ef4444" : "var(--theme-muted)", fontSize: "clamp(1rem,2vw,1.2rem)", letterSpacing: "-0.02em" }}>
+              <p style={{ fontWeight: 900, fontVariantNumeric: "tabular-nums", color: dusukStokSayisi > 0 ? "var(--ot-danger)" : M, fontSize: "clamp(1rem,2vw,1.2rem)", letterSpacing: "-0.02em" }}>
                 {dusukStokSayisi}
               </p>
             </Link>
@@ -247,37 +227,45 @@ export default async function YoneticiAnaSayfa() {
         </div>
       </div>
 
-      {/* ── Ödeme Bekleyen Araçlar ── */}
+      {/* Ödeme Bekleyen Araçlar */}
       {bekleyenOdemeler.length > 0 && (
-        <div className="overflow-hidden rounded-2xl" style={{ border: "1px solid rgba(96,165,250,0.3)", background: "rgba(96,165,250,0.04)" }}>
-          <div className="flex items-center justify-between px-5 py-3" style={{ borderBottom: "1px solid rgba(96,165,250,0.2)" }}>
-            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: "#60a5fa" }}>
+        <div style={{
+          overflow: "hidden", borderRadius: "var(--ot-radius-md)",
+          border: "1px solid color-mix(in srgb, var(--ot-info) 30%, transparent)",
+          background: "color-mix(in srgb, var(--ot-info) 4%, transparent)",
+          boxShadow: "var(--ot-shadow-sm)",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "var(--ot-space-2) var(--ot-space-4)", borderBottom: "1px solid color-mix(in srgb, var(--ot-info) 20%, transparent)" }}>
+            <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: "var(--ot-info)" }}>
               Ödeme Bekleyen · {odemeSayisi} araç
             </p>
             {toplamAlacak > 0 && (
-              <p className="text-sm font-black" style={{ color: "#60a5fa" }}>
-                Toplam: {para(Math.abs(toplamAlacak))} alacak
+              <p style={{ fontSize: "var(--ot-text-body-size)", fontWeight: 900, color: "var(--ot-info)" }}>
+                Toplam: <MoneyValue amount={Math.abs(toplamAlacak)} semantics="neutral" size="sm" bold /> alacak
               </p>
             )}
           </div>
           {bekleyenOdemeler.map((a, i) => {
             const kalan = Number(a.paidAmount ?? 0) - Number(a.collectedAmount ?? 0);
             return (
-              <Link key={a.id} href={`/panel/araclar/${a.id}`}
-                className="flex items-center justify-between px-5 py-3 transition hover:opacity-80"
-                style={{ borderBottom: i < bekleyenOdemeler.length - 1 ? "1px solid rgba(96,165,250,0.15)" : "none" }}>
+              <Link key={a.id} href={`/panel/araclar/${a.id}`} className="yap-hover-dim"
+                style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  padding: "var(--ot-space-2) var(--ot-space-4)",
+                  borderBottom: i < bekleyenOdemeler.length - 1 ? "1px solid color-mix(in srgb, var(--ot-info) 15%, transparent)" : "none",
+                }}>
                 <div>
-                  <p className="font-bold text-sm" style={{ color: "var(--theme-text)" }}>{a.plate}</p>
-                  <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
+                  <p style={{ fontWeight: 700, fontSize: "var(--ot-text-body-size)", color: T }}>{a.plate}</p>
+                  <p style={{ fontSize: "var(--ot-text-caption-size)", color: M }}>
                     {a.customerName} · {a.pricedAt ? tarihYaz(a.pricedAt) : "—"}
                   </p>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm font-black" style={{ color: kalan > 0 ? "var(--theme-accent)" : "#ef4444" }}>
-                    {para(Number(a.paidAmount ?? 0))}
-                  </p>
+                <div style={{ textAlign: "right" }}>
+                  <MoneyValue amount={Number(a.paidAmount ?? 0)} semantics={kalan > 0 ? "neutral" : "expense"} size="sm" bold />
                   {kalan < 0 && (
-                    <p className="text-[10px]" style={{ color: "#ef4444" }}>{para(Math.abs(kalan))} kalan</p>
+                    <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-danger)" }}>
+                      <MoneyValue amount={Math.abs(kalan)} semantics="expense" size="sm" /> kalan
+                    </p>
                   )}
                 </div>
               </Link>
@@ -286,9 +274,9 @@ export default async function YoneticiAnaSayfa() {
         </div>
       )}
 
-      {/* ── Hızlı İşlemler ── */}
+      {/* Hızlı İşlemler */}
       <div>
-        <BolumBaslik>Hızlı İşlemler</BolumBaslik>
+        <SectionHeader title="Hızlı İşlemler" />
         <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2 md:grid-cols-4">
           {[
             { href: "/panel/araclar/yeni", etiket: "Araç İşleri", baslik: "Araç Ekle", aciklama: "Yeni kayıt oluştur" },
@@ -296,27 +284,24 @@ export default async function YoneticiAnaSayfa() {
             { href: "/panel/kasa-musteri", etiket: "Finans", baslik: "Kasa Müşterisi", aciklama: "Hızlı gelir gir" },
             { href: "/panel/faturalar", etiket: "Finans", baslik: "Fatura Ekle", aciklama: "Gider faturası" },
           ].map((k) => (
-            <Link
-              key={k.href}
-              href={k.href}
-              className="group flex items-center justify-between rounded-xl px-4 py-3 transition-all hover:-translate-y-0.5"
+            <Link key={k.href} href={k.href} className="yap-quicklink"
               style={{
-                background: "var(--theme-surface)",
-                border: "1px solid var(--theme-border)",
-                cursor: "pointer",
-              }}
-            >
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                borderRadius: "var(--ot-radius-sm)",
+                padding: "var(--ot-space-2) var(--ot-space-3)",
+                background: S,
+                border: `1px solid ${B}`,
+              }}>
               <div>
-                <p className="text-[9px] font-black uppercase tracking-widest" style={{ color: "var(--theme-muted)" }}>{k.etiket}</p>
-                <h2 className="mt-0.5 text-sm font-black" style={{ color: "var(--theme-text)" }}>{k.baslik}</h2>
-                <p className="mt-0.5 text-[11px]" style={{ color: "var(--theme-muted)" }}>{k.aciklama}</p>
+                <p style={{ fontSize: "9px", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: M }}>{k.etiket}</p>
+                <h2 style={{ marginTop: "2px", fontSize: "var(--ot-text-body-size)", fontWeight: 900, color: T }}>{k.baslik}</h2>
+                <p style={{ marginTop: "2px", fontSize: "var(--ot-text-caption-size)", color: M }}>{k.aciklama}</p>
               </div>
-              <span className="ml-3 text-base font-black transition-transform group-hover:translate-x-0.5" style={{ color: "var(--theme-accent)" }}>→</span>
+              <span style={{ marginLeft: "var(--ot-space-3)", fontSize: "var(--ot-text-body-size)", fontWeight: 900, color: M }}>→</span>
             </Link>
           ))}
         </div>
       </div>
-
     </div>
   );
 }

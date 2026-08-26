@@ -22,27 +22,53 @@ export default async function FaturalarPage() {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div
+      className="mx-auto flex w-full max-w-5xl flex-col"
+      data-density="compact"
+      style={{ gap: "var(--ot-space-6)" }}
+    >
       {/* Başlık */}
       <div
-        className="rounded-2xl px-5 py-4"
-        style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)", borderLeft: "3px solid #ef4444" }}
+        style={{
+          borderRadius: "var(--ot-radius-md)",
+          padding: "var(--ot-space-4) var(--ot-space-4)",
+          background: "var(--ot-surface-raised)",
+          border: "1px solid var(--ot-border-subtle)",
+          borderLeft: "3px solid var(--ot-danger)",
+          boxShadow: "var(--ot-shadow-sm)",
+        }}
       >
-        <p className="text-xs font-bold" style={{ color: "var(--theme-muted)" }}>Finans</p>
-        <h1 className="text-xl font-black" style={{ color: "var(--theme-text)" }}>Faturalar</h1>
-        <p className="mt-0.5 text-xs" style={{ color: "var(--theme-muted)" }}>
+        <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 600, color: "var(--ot-text-muted)" }}>Finans</p>
+        <h1 style={{ fontSize: "var(--ot-text-display-size)", fontWeight: "var(--ot-text-display-weight)" as React.CSSProperties["fontWeight"], color: "var(--ot-text-primary)", lineHeight: "var(--ot-text-display-lh)" }}>
+          Faturalar
+        </h1>
+        <p style={{ marginTop: "var(--ot-space-1)", fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)" }}>
           Gider faturalarını kaydet — toplam Cari Ekstre&apos;de gider olarak yansır
         </p>
       </div>
 
       {/* Yeni fatura formu */}
       <div
-        className="rounded-2xl p-6"
-        style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
+        style={{
+          borderRadius: "var(--ot-radius-md)",
+          padding: "var(--ot-space-6)",
+          background: "var(--ot-surface-raised)",
+          border: "1px solid var(--ot-border-subtle)",
+          boxShadow: "var(--ot-shadow-sm)",
+        }}
       >
-        <h2 className="mb-5 text-sm font-black uppercase tracking-wide" style={{ color: "var(--theme-text)" }}>
+        <p
+          style={{
+            marginBottom: "var(--ot-space-4)",
+            fontSize: "var(--ot-text-label-size)",
+            fontWeight: 800,
+            textTransform: "uppercase",
+            letterSpacing: "var(--ot-text-label-spacing)",
+            color: "var(--ot-text-primary)",
+          }}
+        >
           Yeni Fatura
-        </h2>
+        </p>
         <FaturaForm />
       </div>
 
