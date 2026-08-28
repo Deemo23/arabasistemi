@@ -2,15 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
-import { tarihSaatYaz } from "@/lib/tarih";
 import ServisKart from "./servis-kart";
 
-const YONTEM: Record<string, { label: string; icon: string }> = {
-  NAKIT:       { label: "Nakit",       icon: "💵" },
-  HAVALE:      { label: "Havale",      icon: "🏦" },
-  KREDI_KARTI: { label: "Kredi Kartı", icon: "💳" },
-  FATURA:      { label: "Fatura",      icon: "🧾" },
-  ACIK_HESAP:  { label: "Açık Hesap",  icon: "📋" },
+const YONTEM: Record<string, { label: string }> = {
+  NAKIT:       { label: "Nakit" },
+  HAVALE:      { label: "Havale" },
+  KREDI_KARTI: { label: "Kredi Kartı" },
+  FATURA:      { label: "Fatura" },
+  ACIK_HESAP:  { label: "Açık Hesap" },
 };
 
 export default async function TamamlananAracDetayPage({
@@ -21,7 +20,6 @@ export default async function TamamlananAracDetayPage({
   const { id } = await params;
   const session = await verifyAdmin();
 
-  // Bu spesifik servis ziyaretini bul
   const servis = await prisma.vehicle.findFirst({
     where: { id, businessId: session.businessId, status: "CLOSED" },
     include: {
@@ -39,7 +37,6 @@ export default async function TamamlananAracDetayPage({
 
   if (!servis) notFound();
 
-  // Aynı plaka + müşteri kombinasyonuna ait diğer tamamlanmış servisler
   const gecmisServisler = await prisma.vehicle.findMany({
     where: {
       businessId: session.businessId,
@@ -47,7 +44,7 @@ export default async function TamamlananAracDetayPage({
       customerName: servis.customerName,
       status: "CLOSED",
       paidAt: { not: null },
-      id: { not: id }, // Mevcut servis hariç
+      id: { not: id },
     },
     include: {
       createdBy: { select: { name: true, role: true } },
@@ -62,13 +59,7 @@ export default async function TamamlananAracDetayPage({
     orderBy: { paidAt: "desc" },
   });
 
-  const yontem = servis.paymentMethod ? YONTEM[servis.paymentMethod as string] : null;
-  const ustAdi = servis.createdBy.role === "ADMIN" ? "Yönetici" : `${servis.createdBy.name} Usta`;
-
-  const kartStyle = { background: "var(--theme-surface)", border: "1px solid var(--theme-border)" };
-  const muted = { color: "var(--theme-muted)" };
-  const text = { color: "var(--theme-text)" };
-  const accent = { color: "var(--theme-accent)" };
+  const yontem = servis.paymentMethod ? YONTEM[servis.paymentMethod as string] ?? null : null;
 
   type VehicleRow = NonNullable<typeof servis>;
 
@@ -109,75 +100,113 @@ export default async function TamamlananAracDetayPage({
   }
 
   const mevcutServis = servisVeri(servis);
+  const toplamZiyaret = gecmisServisler.length + 1;
+
+  const B = "var(--ot-border-subtle)";
+  const M = "var(--ot-text-muted)";
+  const T = "var(--ot-text-primary)";
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-      {/* ── Geri ──────────────────────────────────────────────────── */}
+    <div
+      className="mx-auto flex w-full max-w-4xl flex-col"
+      data-density="compact"
+      style={{ gap: "var(--ot-space-4)" }}
+    >
+      {/* ── Geri ── */}
       <Link
         href="/panel/tamamlanan-araclar"
-        className="self-start text-sm font-semibold transition hover:opacity-70"
-        style={accent}
+        className="self-start text-xs font-bold transition hover:opacity-70"
+        style={{ color: "var(--ot-brand)" }}
       >
         ← Tamamlanan Araçlar
       </Link>
 
       {/* ── Araç Kimlik Bandı ── */}
-      <div className="rounded-2xl p-5 shadow-sm" style={kartStyle}>
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <div
+        className="overflow-hidden rounded-2xl"
+        style={{ background: "var(--ot-surface-raised)", border: `1px solid ${B}`, boxShadow: "var(--ot-shadow-sm)" }}
+      >
+        {/* Üst şerit — yeşil tamamlandı çizgisi */}
+        <div style={{ height: "3px", background: "var(--ot-success)" }} />
+
+        <div className="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
+          {/* Sol: plaka + araç + müşteri */}
           <div className="flex flex-col gap-2">
-            {/* Plaka + marka rozeti */}
-            <div className="flex flex-wrap items-baseline gap-2.5">
-              <h1 className="text-3xl font-black tracking-tight font-mono leading-none" style={text}>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1
+                className="font-mono font-black tracking-tight leading-none"
+                style={{ fontSize: "clamp(1.4rem, 4vw, 2rem)", color: T }}
+              >
                 {servis.plate}
               </h1>
               <span
-                className="rounded-full px-2.5 py-0.5 text-xs font-semibold leading-none"
-                style={{ background: "var(--theme-surface-soft)", border: "1px solid var(--theme-border)", ...muted }}
+                className="rounded-full px-2.5 py-1 text-xs font-semibold"
+                style={{ background: "var(--ot-surface-overlay)", border: `1px solid ${B}`, color: M }}
               >
                 {servis.brand} {servis.model}
               </span>
             </div>
-            {/* Müşteri adı */}
-            <p className="text-lg font-semibold leading-tight" style={text}>{servis.customerName}</p>
-            {servis.customerPhone && (
-              <p className="text-sm" style={muted}>{servis.customerPhone}</p>
-            )}
+            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+              <p className="font-bold" style={{ fontSize: "var(--ot-text-body-size)", color: T }}>
+                {servis.customerName}
+              </p>
+              {servis.customerPhone && (
+                <p style={{ fontSize: "var(--ot-text-caption-size)", color: M, fontFamily: "monospace" }}>
+                  {servis.customerPhone}
+                </p>
+              )}
+            </div>
           </div>
-          <div className="text-right" style={muted}>
-            <p className="text-xs font-semibold">{gecmisServisler.length + 1} servis ziyareti</p>
+
+          {/* Sağ: servis ziyaret sayısı */}
+          <div
+            className="flex flex-col items-center justify-center rounded-xl px-4 py-2"
+            style={{ background: "var(--ot-surface-sunken)", border: `1px solid ${B}`, textAlign: "center" }}
+          >
+            <p
+              style={{ fontSize: "clamp(1.2rem, 3vw, 1.6rem)", fontWeight: 900, fontVariantNumeric: "tabular-nums", color: T, lineHeight: 1 }}
+            >
+              {toplamZiyaret}
+            </p>
+            <p style={{ fontSize: "var(--ot-text-caption-size)", color: M, marginTop: "2px" }}>
+              {toplamZiyaret === 1 ? "servis" : "servis ziyareti"}
+            </p>
           </div>
         </div>
       </div>
 
-      {/* ── Mevcut Servis Ziyareti ────────────────────────────────── */}
-      <div>
-        <p className="mb-2 text-xs font-black uppercase tracking-wide" style={muted}>
-          Son Ziyaret
-        </p>
-        <ServisKart
-          servis={mevcutServis}
-          yontem={yontem}
-          varsayilanAcik={true}
-        />
+      {/* ── Son Servis Ziyareti ── */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-2)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--ot-space-2)" }}>
+          <p style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: "var(--ot-success)" }}>
+            Son Ziyaret
+          </p>
+          <div style={{ flex: 1, height: "1px", background: B }} />
+        </div>
+        <ServisKart servis={mevcutServis} yontem={yontem} varsayilanAcik={true} />
       </div>
 
-      {/* ── Geçmiş Servis Ziyaretleri ────────────────────────────── */}
+      {/* ── Geçmiş Servis Ziyaretleri ── */}
       {gecmisServisler.length > 0 && (
-        <div>
-          <p className="mb-2 text-xs font-black uppercase tracking-wide" style={muted}>
-            Geçmiş Ziyaretler ({gecmisServisler.length})
-          </p>
-          <div className="flex flex-col gap-3">
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-2)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--ot-space-2)" }}>
+            <p style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>
+              Geçmiş Ziyaretler
+            </p>
+            <span
+              className="rounded-full px-2 py-0.5 text-[10px] font-black"
+              style={{ background: "var(--ot-surface-overlay)", color: M }}
+            >
+              {gecmisServisler.length}
+            </span>
+            <div style={{ flex: 1, height: "1px", background: B }} />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-3)" }}>
             {gecmisServisler.map((v) => {
               const veri = servisVeri(v);
-              const vYontem = v.paymentMethod ? YONTEM[v.paymentMethod as string] : null;
+              const vYontem = v.paymentMethod ? YONTEM[v.paymentMethod as string] ?? null : null;
               return (
-                <ServisKart
-                  key={v.id}
-                  servis={veri}
-                  yontem={vYontem}
-                  varsayilanAcik={false}
-                />
+                <ServisKart key={v.id} servis={veri} yontem={vYontem} varsayilanAcik={false} />
               );
             })}
           </div>

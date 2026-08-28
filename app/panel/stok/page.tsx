@@ -2,13 +2,8 @@ import Link from "next/link";
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { tarihSaatYaz } from "@/lib/tarih";
+import { formatPara } from "@/lib/para-format";
 import StokArama from "./stok-arama";
-
-const para = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 0,
-});
 
 export default async function StokPage() {
   const session = await verifyAdmin();
@@ -29,30 +24,68 @@ export default async function StokPage() {
     (toplam, stok) => toplam + Number(stok.buyPrice) * stok.quantity,
     0
   );
-
   const toplamAdet = stoklar.reduce((t, s) => t + s.quantity, 0);
   const benzersizUrun = new Set(stoklar.map((s) => s.name)).size;
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
+    <div
+      className="mx-auto flex w-full max-w-5xl flex-col"
+      data-density="compact"
+      style={{ gap: "var(--ot-space-6)" }}
+    >
+      {/* Başlık şeridi */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-bold text-[var(--theme-muted)]">Stok</p>
-          <h1 className="text-xl font-black text-zinc-900">Stok Listesi</h1>
-          <p className="mt-1 text-xs text-zinc-500">
-            {benzersizUrun} ürün · {stoklar.length} varyant · {toplamAdet} adet · Değer: {para.format(stokDegeri)}
+          <p
+            style={{
+              fontSize: "var(--ot-text-label-size)",
+              fontWeight: 700,
+              letterSpacing: "var(--ot-text-label-spacing)",
+              textTransform: "uppercase",
+              color: "var(--ot-text-muted)",
+            }}
+          >
+            Stok
+          </p>
+          <h1
+            style={{
+              fontSize: "var(--ot-text-display-size)",
+              fontWeight: "var(--ot-text-display-weight)" as React.CSSProperties["fontWeight"],
+              color: "var(--ot-text-primary)",
+              lineHeight: "var(--ot-text-display-lh)",
+            }}
+          >
+            Stok Listesi
+          </h1>
+          <p style={{ marginTop: "var(--ot-space-1)", fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)" }}>
+            {benzersizUrun} ürün · {stoklar.length} varyant · {toplamAdet} adet · Değer: {formatPara(stokDegeri)}
           </p>
         </div>
         <div className="flex gap-2">
           <Link
             href="/panel/tedarikciler"
-            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-bold text-zinc-700"
+            style={{
+              borderRadius: "var(--ot-radius-sm)",
+              border: "1px solid var(--ot-border-strong)",
+              padding: "6px 14px",
+              fontSize: "var(--ot-text-label-size)",
+              fontWeight: 700,
+              color: "var(--ot-text-secondary)",
+              background: "transparent",
+            }}
           >
             Tedarikçiler
           </Link>
           <Link
             href="/panel/stok-alim"
-            className="rounded-xl bg-[var(--theme-accent-soft)] px-3 py-2 text-xs font-black text-[var(--theme-text)]"
+            style={{
+              borderRadius: "var(--ot-radius-sm)",
+              background: "var(--ot-brand)",
+              color: "var(--ot-brand-text)",
+              padding: "6px 14px",
+              fontSize: "var(--ot-text-label-size)",
+              fontWeight: 800,
+            }}
           >
             + Stok Alımı
           </Link>

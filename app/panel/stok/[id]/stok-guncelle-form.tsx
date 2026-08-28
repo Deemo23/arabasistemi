@@ -5,6 +5,58 @@ import { stokGuncelle } from "@/app/actions/stok";
 
 type Tedarikci = { id: string; name: string };
 
+const INP_S: React.CSSProperties = {
+  border: "1px solid var(--ot-border-subtle)",
+  background: "var(--ot-surface-sunken)",
+  color: "var(--ot-text-primary)",
+  borderRadius: "var(--ot-radius-sm)",
+  padding: "8px 12px",
+  fontSize: "var(--ot-text-body-size)",
+  outline: "none",
+  width: "100%",
+};
+
+const LBL_S: React.CSSProperties = {
+  fontSize: "var(--ot-text-label-size)",
+  fontWeight: 700,
+  color: "var(--ot-text-secondary)",
+  marginBottom: "4px",
+  display: "block",
+};
+
+function Alan({
+  id,
+  label,
+  defaultValue,
+  type = "text",
+  required,
+}: {
+  id: string;
+  label: string;
+  defaultValue: string;
+  type?: string;
+  required?: boolean;
+}) {
+  return (
+    <div className="flex flex-col">
+      <label htmlFor={id} style={LBL_S}>
+        {label}{required && <span style={{ color: "var(--ot-danger)", marginLeft: "2px" }}>*</span>}
+      </label>
+      <input
+        id={id}
+        name={id}
+        type={type}
+        min={type === "number" ? 0 : undefined}
+        step={type === "number" ? "0.01" : undefined}
+        defaultValue={defaultValue}
+        required={required}
+        style={INP_S}
+        className={type !== "number" ? "uppercase-input" : ""}
+      />
+    </div>
+  );
+}
+
 export default function StokGuncelleForm({
   stokId,
   name,
@@ -32,24 +84,29 @@ export default function StokGuncelleForm({
   const [state, formAction, beklemede] = useActionState(action, undefined);
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-2">
+    <form action={formAction} className="flex flex-col" style={{ gap: "var(--ot-space-3)" }}>
+      {/* Ürün bilgileri */}
+      <div className="grid gap-3 sm:grid-cols-3">
         <Alan id="name" label="Ürün adı" defaultValue={name} required />
         <Alan id="brand" label="Marka" defaultValue={brand} />
         <Alan id="partNo" label="Parça no" defaultValue={partNo} />
       </div>
+
+      {/* Fiyat + adet */}
       <div className="grid gap-3 sm:grid-cols-3">
-        <Alan id="buyPrice" label="Alım fiyatı" type="number" defaultValue={String(buyPrice)} required />
-        <Alan id="sellPrice" label="Satış fiyatı" type="number" defaultValue={String(sellPrice)} required />
+        <Alan id="buyPrice" label="Alım fiyatı (₺)" type="number" defaultValue={String(buyPrice)} required />
+        <Alan id="sellPrice" label="Satış fiyatı (₺)" type="number" defaultValue={String(sellPrice)} required />
         <Alan id="quantity" label="Stok adedi" type="number" defaultValue={String(quantity)} required />
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="supplierId" className="text-xs font-semibold text-zinc-700">Tedarikçi</label>
+
+      {/* Tedarikçi */}
+      <div className="flex flex-col">
+        <label htmlFor="supplierId" style={LBL_S}>Tedarikçi</label>
         <select
           id="supplierId"
           name="supplierId"
           defaultValue={supplierId}
-          className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
+          style={INP_S}
         >
           <option value="">— Seçilmedi —</option>
           {tedarikciler.map((t) => (
@@ -57,61 +114,67 @@ export default function StokGuncelleForm({
           ))}
         </select>
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor="note" className="text-xs font-semibold text-zinc-700">Not</label>
+
+      {/* Not */}
+      <div className="flex flex-col">
+        <label htmlFor="note" style={LBL_S}>Not <span style={{ fontWeight: 400, color: "var(--ot-text-muted)" }}>(isteğe bağlı)</span></label>
         <textarea
           id="note"
           name="note"
           rows={2}
           defaultValue={note}
-          className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none"
+          style={{ ...INP_S, resize: "none" }}
+          className="uppercase-input"
         />
       </div>
 
+      {/* Geri bildirim */}
       {state?.hata && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.hata}</p>
+        <p
+          style={{
+            borderRadius: "var(--ot-radius-sm)",
+            padding: "10px 14px",
+            fontSize: "var(--ot-text-body-size)",
+            fontWeight: 600,
+            background: "var(--ot-danger-subtle)",
+            color: "var(--ot-danger)",
+          }}
+        >
+          {state.hata}
+        </p>
       )}
       {state?.basarili && (
-        <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">Stok bilgileri güncellendi.</p>
+        <p
+          style={{
+            borderRadius: "var(--ot-radius-sm)",
+            padding: "10px 14px",
+            fontSize: "var(--ot-text-body-size)",
+            fontWeight: 600,
+            background: "var(--ot-success-subtle)",
+            color: "var(--ot-success)",
+          }}
+        >
+          ✓ Stok bilgileri güncellendi.
+        </p>
       )}
 
       <button
         type="submit"
         disabled={beklemede}
-        className="rounded-xl bg-[var(--theme-accent-soft)] px-3 py-2 text-sm font-black text-[var(--theme-text)] disabled:opacity-60"
+        style={{
+          borderRadius: "var(--ot-radius-sm)",
+          background: "var(--ot-brand)",
+          color: "var(--ot-brand-text)",
+          padding: "10px 20px",
+          fontSize: "var(--ot-text-body-size)",
+          fontWeight: 800,
+          opacity: beklemede ? 0.6 : 1,
+          cursor: beklemede ? "not-allowed" : "pointer",
+          transition: "opacity 0.15s",
+        }}
       >
         {beklemede ? "Kaydediliyor..." : "Değişiklikleri Kaydet"}
       </button>
     </form>
-  );
-}
-
-function Alan({
-  id,
-  label,
-  defaultValue,
-  type = "text",
-  required,
-}: {
-  id: string;
-  label: string;
-  defaultValue: string;
-  type?: string;
-  required?: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-semibold text-zinc-700">{label}</label>
-      <input
-        id={id}
-        name={id}
-        type={type}
-        min={type === "number" ? 0 : undefined}
-        step={type === "number" ? "0.01" : undefined}
-        defaultValue={defaultValue}
-        required={required}
-        className={`rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none${type !== "number" ? " uppercase-input" : ""}`}
-      />
-    </div>
   );
 }

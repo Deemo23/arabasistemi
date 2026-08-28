@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import Script from "next/script";
+import { TemaProvider } from "@/components/tema-provider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -18,17 +18,6 @@ export const metadata: Metadata = {
   description: "Tamirci dükkanı için araç ve usta takip sistemi",
 };
 
-// Flicker önleme: sayfa render edilmeden önce doğru tema class'ını ekle
-const temaScript = `
-(function(){
-  try {
-    var t = localStorage.getItem('tema');
-    var koyu = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.classList.add(koyu ? 'dark' : 'light');
-  } catch(e) {}
-})();
-`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -37,10 +26,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <Script id="tema-init" strategy="beforeInteractive">
-          {temaScript}
-        </Script>
-        {children}
+        <TemaProvider>
+          {children}
+        </TemaProvider>
       </body>
     </html>
   );

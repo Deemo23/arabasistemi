@@ -4,10 +4,7 @@ import StatCard from "@/components/ui/StatCard";
 import MoneyValue from "@/components/ui/MoneyValue";
 import SectionHeader from "@/components/ui/SectionHeader";
 import EmptyState from "@/components/ui/EmptyState";
-
-function tarihYaz(d: Date) {
-  return `${d.getDate().toString().padStart(2, "0")}.${(d.getMonth() + 1).toString().padStart(2, "0")}.${d.getFullYear()}`;
-}
+import { tarihYaz } from "@/lib/tarih";
 
 const GRID = "2fr 1fr 1fr 1fr 1fr 1fr";
 

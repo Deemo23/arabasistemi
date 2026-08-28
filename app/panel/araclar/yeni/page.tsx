@@ -15,20 +15,41 @@ export default async function AracEklePage() {
       : [];
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <Link
-          href={session.role === "ADMIN" ? "/panel/araclar" : "/panel"}
-          className="text-base font-semibold text-blue-700 hover:underline"
-        >
-          Geri
-        </Link>
-      </div>
+    <div
+      className="mx-auto flex w-full max-w-2xl flex-col"
+      style={{ gap: "var(--ot-space-4)" }}
+    >
+      <Link
+        href={session.role === "ADMIN" ? "/panel/araclar" : "/panel"}
+        style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 700, color: "var(--ot-brand)" }}
+        className="hover:underline"
+      >
+        ← Geri
+      </Link>
 
-      <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="mb-6 text-2xl font-bold text-zinc-900">
-          Yeni Araç Kaydı
-        </h1>
+      <div
+        className="rounded-2xl p-4"
+        style={{
+          border: "1px solid var(--ot-border-subtle)",
+          background: "var(--ot-surface-raised)",
+          boxShadow: "var(--ot-shadow-sm)",
+        }}
+      >
+        <div className="mb-4">
+          <p style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 700, letterSpacing: "var(--ot-text-label-spacing)", textTransform: "uppercase", color: "var(--ot-text-muted)" }}>
+            Araç İşleri
+          </p>
+          <h1
+            style={{
+              fontSize: "var(--ot-text-heading-size)",
+              fontWeight: 900,
+              color: "var(--ot-text-primary)",
+              lineHeight: 1.2,
+            }}
+          >
+            Yeni Araç Kaydı
+          </h1>
+        </div>
         <AracEkleForm kullaniciRolu={session.role} ustalar={ustalar} />
       </div>
     </div>

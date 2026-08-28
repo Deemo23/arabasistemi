@@ -29,15 +29,17 @@ export default async function TamamlananAraclarPage({
           number: true,
           quantity: true,
           sellPrice: true,
+          buyPrice: true,
+          discount: true,
         },
       },
     },
   });
 
-  // Plaka + müşteri bazında grupla, en son ziyaret öne gelsin
+  // Sadece plakaya göre grupla — plaka üst kimliktir, sahip değişebilir
   const gruplar = new Map<string, typeof araclar>();
   for (const a of araclar) {
-    const anahtar = `${a.plate}__${a.customerName}`;
+    const anahtar = a.plate;
     if (!gruplar.has(anahtar)) gruplar.set(anahtar, []);
     gruplar.get(anahtar)!.push(a);
   }
@@ -110,9 +112,15 @@ export default async function TamamlananAraclarPage({
           {filtrelenmis.map((grup) => {
             // En son ziyaret (paidAt'e göre sıralı, ilk eleman en yeni)
             const sonZiyaret = grup[0];
+            const iscilik = Math.max(0, Number(sonZiyaret.labor ?? 0) - Number(sonZiyaret.discount ?? 0));
+            const parcaKari = sonZiyaret.parts.reduce((t, p) => {
+              const brut = (Number(p.sellPrice ?? 0) - Number(p.buyPrice ?? 0)) * p.quantity;
+              return t + Math.max(0, brut - Number(p.discount ?? 0));
+            }, 0);
+            const brutKar = iscilik + parcaKari;
             return (
               <TamamlananKart
-                key={`${sonZiyaret.plate}__${sonZiyaret.customerName}`}
+                key={sonZiyaret.id}
                 id={sonZiyaret.id}
                 plate={sonZiyaret.plate}
                 brand={sonZiyaret.brand}
@@ -122,10 +130,16 @@ export default async function TamamlananAraclarPage({
                 ustAdi={sonZiyaret.createdBy.role === "ADMIN" ? "Yönetici" : `${sonZiyaret.createdBy.name} Usta`}
                 kayitTarihi={sonZiyaret.createdAt.toISOString()}
                 odemeTarihi={sonZiyaret.paidAt?.toISOString() ?? null}
-                iscilik={0}
-                brutKar={0}
+                iscilik={iscilik}
+                brutKar={brutKar}
                 paymentMethod={(sonZiyaret as { paymentMethod?: string | null }).paymentMethod ?? null}
-                parts={[]}
+                parts={sonZiyaret.parts.map((p) => ({
+                  id: p.id,
+                  name: p.name,
+                  number: p.number ?? null,
+                  quantity: p.quantity,
+                  sellPrice: p.sellPrice ? Number(p.sellPrice) : null,
+                }))}
                 ziyaretSayisi={grup.length}
               />
             );

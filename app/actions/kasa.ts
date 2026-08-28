@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/session";
+import { verifyAdmin } from "@/lib/dal";
 import { revalidatePath } from "next/cache";
 
 const KasaFormSchema = z.object({
@@ -18,8 +18,7 @@ export async function kasaKaydet(
   _state: KasaFormState,
   formData: FormData
 ): Promise<KasaFormState> {
-  const session = await getSession();
-  if (!session || session.role !== "ADMIN") return { hata: "Yetkisiz erişim." };
+  const session = await verifyAdmin();
 
   const dogrulanmis = KasaFormSchema.safeParse({
     customerName: formData.get("customerName") || undefined,
@@ -50,8 +49,7 @@ export async function kasaKaydet(
 }
 
 export async function kasaSil(id: string): Promise<void> {
-  const session = await getSession();
-  if (!session || session.role !== "ADMIN") return;
+  const session = await verifyAdmin();
 
   await prisma.cashSale.delete({
     where: { id, businessId: session.businessId },

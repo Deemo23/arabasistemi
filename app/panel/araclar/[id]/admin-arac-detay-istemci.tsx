@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { aracGuncelle, aracSil, aracBitir, araciBeklemeyeAl, araciOdemeyeGeriAl, araciFiyatlandirmayaAl, aracNotGuncelle } from "@/app/actions/araclar";
+import { aracGuncelle, aracSil, aracBitir, araciOdemeyeGeriAl, araciFiyatlandirmayaAl, aracNotGuncelle } from "@/app/actions/araclar";
 import ParcaEkleForm from "./parca-ekle-form";
 import { tarihSaatYaz } from "@/lib/tarih";
 import { formatPlaka } from "@/lib/plaka-format";
@@ -38,8 +38,39 @@ type Arac = {
   ustAdi: string;
 };
 
-const INP =
-  "rounded-lg border border-zinc-200 bg-zinc-50/60 px-3 py-2 text-sm outline-none focus:bg-white focus:border-zinc-400 w-full uppercase-input";
+const INP_S: React.CSSProperties = {
+  border: "1px solid var(--ot-border-subtle)",
+  background: "var(--ot-surface-sunken)",
+  color: "var(--ot-text-primary)",
+  borderRadius: "var(--ot-radius-sm)",
+  padding: "7px 12px",
+  fontSize: "var(--ot-text-body-size)",
+  outline: "none",
+  width: "100%",
+};
+
+const LBL_S: React.CSSProperties = {
+  fontSize: "var(--ot-text-label-size)",
+  fontWeight: 700,
+  color: "var(--ot-text-secondary)",
+  marginBottom: "4px",
+  display: "block",
+};
+
+/* Aşama rozetini token'dan çöz */
+function AsamaRozet({ cls, label }: { cls: string; label: string }) {
+  const style: React.CSSProperties = (() => {
+    if (cls === "warning") return { background: "var(--ot-warning-subtle)", color: "var(--ot-warning)", border: "1px solid var(--ot-warning)" };
+    if (cls === "brand")   return { background: "var(--ot-brand-subtle)",   color: "var(--ot-brand)",   border: "1px solid var(--ot-brand)" };
+    if (cls === "success") return { background: "var(--ot-success-subtle)", color: "var(--ot-success)", border: "1px solid var(--ot-success)" };
+    return { background: "var(--ot-surface-overlay)", color: "var(--ot-text-muted)", border: "1px solid var(--ot-border-subtle)" };
+  })();
+  return (
+    <span style={{ ...style, borderRadius: "var(--ot-radius-sm)", padding: "2px 10px", fontSize: "11px", fontWeight: 800, whiteSpace: "nowrap" }}>
+      {label}
+    </span>
+  );
+}
 
 export default function AdminAracDetayIstemci({
   arac,
@@ -48,7 +79,6 @@ export default function AdminAracDetayIstemci({
   tedarikciler,
   asamaRozet,
   gizle = false,
-  notGizle = false,
   duzenleGizle = false,
 }: {
   arac: Arac;
@@ -57,86 +87,97 @@ export default function AdminAracDetayIstemci({
   tedarikciler: { id: string; name: string }[];
   asamaRozet: { label: string; cls: string };
   gizle?: boolean;
-  notGizle?: boolean;
   duzenleGizle?: boolean;
 }) {
   const [duzenleAcik, setDuzenleAcik] = useState(false);
   const [parcaFormAcik, setParcaFormAcik] = useState(false);
   const [sonEklenenId, setSonEklenenId] = useState<string | null>(null);
-  const [not, setNot] = useState(arac.note ?? "");
-  const [notDurum, setNotDurum] = useState<"bos" | "kaydediliyor" | "kaydedildi">("bos");
-  const [, startNotTransition] = useTransition();
-
-  function notKaydet(yeniNot: string) {
-    setNotDurum("kaydediliyor");
-    startNotTransition(async () => {
-      await aracNotGuncelle(arac.id, yeniNot);
-      setNotDurum("kaydedildi");
-      setTimeout(() => setNotDurum("bos"), 2000);
-    });
-  }
 
   return (
     <>
       {/* ── Bilgi paneli ─────────────────────────────────────────── */}
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
+      <div
+        className="rounded-2xl p-4"
+        style={{
+          border: "1px solid var(--ot-border-subtle)",
+          background: "var(--ot-surface-raised)",
+          boxShadow: "var(--ot-shadow-sm)",
+        }}
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-zinc-900">
+            <h1
+              style={{
+                fontSize: "var(--ot-text-heading-size)",
+                fontWeight: "var(--ot-text-heading-weight)" as React.CSSProperties["fontWeight"],
+                color: "var(--ot-text-primary)",
+                fontVariantNumeric: "tabular-nums",
+                letterSpacing: "0.04em",
+              }}
+            >
               {arac.plate}
             </h1>
-            <p className="mt-0.5 text-sm text-zinc-600">
+            <p style={{ marginTop: "2px", fontSize: "var(--ot-text-body-size)", color: "var(--ot-text-secondary)" }}>
               {arac.brand} {arac.model} · {arac.customerName}
               {arac.customerPhone && (
-                <span className="ml-2 text-zinc-400">· {arac.customerPhone}</span>
+                <span style={{ color: "var(--ot-text-muted)", marginLeft: "6px" }}>· {arac.customerPhone}</span>
               )}
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p style={{ marginTop: "4px", fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)" }}>
               {arac.ustAdi} · {arac.kayitTarihi}
             </p>
             {arac.note && (
-              <p className="mt-1 text-xs italic" style={{ color: "var(--theme-muted)" }}>
-                {arac.note}
-              </p>
+              <div
+                className="mt-2 flex items-start gap-1.5 rounded-lg px-2.5 py-1.5"
+                style={{
+                  background: "var(--ot-brand-subtle)",
+                  border: "1px solid color-mix(in srgb, var(--ot-brand) 30%, transparent)",
+                }}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--ot-brand)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginTop: "2px", flexShrink: 0 }}>
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+                <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 500, fontStyle: "italic", color: "var(--ot-text-primary)" }}>
+                  {arac.note}
+                </p>
+              </div>
             )}
             {(arac.finishedAt || arac.pricedAt || arac.paidAt) && (
-              <p className="mt-1 text-[11px] text-zinc-400 flex flex-wrap gap-x-3 gap-y-0.5">
-                {arac.finishedAt && (
-                  <span>Bitirildi: {tarihSaatYaz(arac.finishedAt)}</span>
-                )}
-                {arac.pricedAt && (
-                  <span>Fiyatlandırıldı: {tarihSaatYaz(arac.pricedAt)}</span>
-                )}
-                {arac.paidAt && (
-                  <span>Ödeme: {tarihSaatYaz(arac.paidAt)}</span>
-                )}
+              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5" style={{ fontSize: "11px", color: "var(--ot-text-muted)" }}>
+                {arac.finishedAt && <span>Bitirildi: {tarihSaatYaz(arac.finishedAt)}</span>}
+                {arac.pricedAt  && <span>Fiyatlandırıldı: {tarihSaatYaz(arac.pricedAt)}</span>}
+                {arac.paidAt    && <span>Ödeme: {tarihSaatYaz(arac.paidAt)}</span>}
               </p>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded-full px-2.5 py-1 text-[11px] font-black ${asamaRozet.cls}`}
-            >
-              {asamaRozet.label}
-            </span>
+            <AsamaRozet cls={asamaRozet.cls} label={asamaRozet.label} />
             {!duzenleGizle && (
               <button
                 type="button"
-                onClick={() => {
-                  setDuzenleAcik((v) => !v);
-                  setParcaFormAcik(false);
+                onClick={() => { setDuzenleAcik((v) => !v); setParcaFormAcik(false); }}
+                style={{
+                  borderRadius: "var(--ot-radius-sm)",
+                  border: "1px solid var(--ot-border-strong)",
+                  padding: "5px 12px",
+                  fontSize: "var(--ot-text-label-size)",
+                  fontWeight: 700,
+                  color: "var(--ot-text-secondary)",
+                  background: "transparent",
                 }}
-                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
               >
                 {duzenleAcik ? "Kapat" : "Düzenle"}
               </button>
             )}
-            </div>
+          </div>
         </div>
 
         {/* ── Düzenle paneli ──────────────────────────────────────── */}
         {!duzenleGizle && duzenleAcik && (
-          <div className="mt-4 border-t border-zinc-100 pt-4">
+          <div
+            className="mt-4 pt-4"
+            style={{ borderTop: "1px solid var(--ot-border-subtle)" }}
+          >
             <AdminDuzenleForm
               arac={arac}
               ustalar={ustalar}
@@ -146,50 +187,26 @@ export default function AdminAracDetayIstemci({
         )}
       </div>
 
-      {/* ── Not alanı — sadece beklemede aşamasında görünür ─────────────── */}
-      {!notGizle && (
-        <div
-          className="rounded-2xl p-4 shadow-sm"
-          style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
-        >
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-sm font-bold" style={{ color: "var(--theme-text)" }}>
-              Not
-            </label>
-            {notDurum === "kaydediliyor" && (
-              <span className="text-xs" style={{ color: "var(--theme-muted)" }}>Kaydediliyor...</span>
-            )}
-            {notDurum === "kaydedildi" && (
-              <span className="text-xs font-semibold" style={{ color: "var(--theme-accent)" }}>✓ Kaydedildi</span>
-            )}
-          </div>
-          <textarea
-            value={not}
-            onChange={(e) => { setNot(e.target.value); setNotDurum("bos"); }}
-            onBlur={(e) => { if (e.target.value !== (arac.note ?? "")) notKaydet(e.target.value); }}
-            rows={3}
-            placeholder="Yapılan işlemler, müşteri talepleri, dikkat edilecek noktalar..."
-            className="w-full resize-none rounded-xl px-3 py-2.5 text-sm outline-none transition-colors"
-            style={{
-              background: "var(--theme-surface-soft)",
-              border: "1px solid var(--theme-border)",
-              color: "var(--theme-text)",
-            }}
-          />
-        </div>
-      )}
-
       {/* ── Parça ekle butonu / formu — ödeme/tamamlandı aşamasında gizli */}
       {!gizle && (
         <>
           {parcaFormAcik ? (
-            <div className="rounded-2xl bg-white p-4 shadow-sm">
+            <div
+              className="rounded-2xl p-4"
+              style={{
+                border: "1px solid var(--ot-border-subtle)",
+                background: "var(--ot-surface-raised)",
+                boxShadow: "var(--ot-shadow-sm)",
+              }}
+            >
               <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-bold text-zinc-800">Parça Ekle</h2>
+                <h2 style={{ fontSize: "var(--ot-text-body-size)", fontWeight: 700, color: "var(--ot-text-primary)" }}>
+                  Parça Ekle
+                </h2>
                 <button
                   type="button"
                   onClick={() => setParcaFormAcik(false)}
-                  className="text-xs font-semibold text-zinc-500 hover:text-zinc-800"
+                  style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 600, color: "var(--ot-text-muted)", background: "transparent", border: "none" }}
                 >
                   Kapat
                 </button>
@@ -199,21 +216,21 @@ export default function AdminAracDetayIstemci({
                 stoklar={stoklar}
                 tedarikciler={tedarikciler}
                 mod="basit"
-                onBasari={() => {
-                  setParcaFormAcik(false);
-                  setSonEklenenId("yeni");
-                }}
+                onBasari={() => { setParcaFormAcik(false); setSonEklenenId("yeni"); }}
               />
             </div>
           ) : (
             <button
               type="button"
-              onClick={() => {
-                setParcaFormAcik(true);
-                setDuzenleAcik(false);
-                setSonEklenenId(null);
+              onClick={() => { setParcaFormAcik(true); setDuzenleAcik(false); setSonEklenenId(null); }}
+              className="w-full rounded-2xl py-5 transition-colors"
+              style={{
+                border: "2px dashed var(--ot-brand)",
+                background: "var(--ot-surface-raised)",
+                fontSize: "var(--ot-text-body-size)",
+                fontWeight: 900,
+                color: "var(--ot-text-primary)",
               }}
-              className="w-full rounded-2xl border-2 border-dashed border-[var(--theme-accent)] bg-white py-5 text-base font-black text-zinc-800 shadow-sm transition-colors hover:bg-[var(--theme-accent-soft)]"
             >
               + Parça Ekle
             </button>
@@ -221,11 +238,19 @@ export default function AdminAracDetayIstemci({
 
           {/* Son eklenen parça bildirimi */}
           {sonEklenenId === "yeni" && !parcaFormAcik && (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm font-semibold text-emerald-800">
+            <div
+              className="rounded-2xl px-4 py-3"
+              style={{
+                border: "1px solid var(--ot-success)",
+                background: "var(--ot-success-subtle)",
+                fontSize: "var(--ot-text-body-size)",
+                fontWeight: 600,
+                color: "var(--ot-success)",
+              }}
+            >
               ✓ Parça eklendi.
             </div>
           )}
-
         </>
       )}
     </>
@@ -242,18 +267,20 @@ export function AdminBitirButonu({ aracId }: { aracId: string }) {
       type="button"
       disabled={beklemede}
       onClick={() => {
-        if (
-          !window.confirm(
-            "Bu aracı bitirmek ve fiyatlandırmaya göndermek istediğinize emin misiniz?"
-          )
-        )
-          return;
-        startTransition(async () => {
-          await aracBitir(aracId);
-          router.push("/panel/araclar");
-        });
+        if (!window.confirm("Bu aracı bitirmek ve fiyatlandırmaya göndermek istediğinize emin misiniz?")) return;
+        startTransition(async () => { await aracBitir(aracId); router.push("/panel/araclar"); });
       }}
-      className="w-full rounded-2xl bg-zinc-900 py-4 text-xl font-black tracking-wide text-white shadow-lg transition-all hover:bg-zinc-700 hover:shadow-xl active:scale-[0.98] disabled:opacity-60"
+      className="w-full rounded-2xl py-4 transition-all active:scale-[0.98]"
+      style={{
+        background: "var(--ot-text-primary)",
+        color: "var(--ot-surface-base)",
+        fontSize: "1.1rem",
+        fontWeight: 900,
+        letterSpacing: "0.04em",
+        boxShadow: "var(--ot-shadow-md)",
+        opacity: beklemede ? 0.6 : 1,
+        cursor: beklemede ? "not-allowed" : "pointer",
+      }}
     >
       {beklemede ? "İşleniyor..." : "BİTİR"}
     </button>
@@ -278,101 +305,86 @@ function AdminDuzenleForm({
   const [telefon, setTelefon] = useState(arac.customerPhone ?? "");
 
   return (
-    <form action={formAction} className="flex flex-col gap-3">
+    <form action={formAction} className="flex flex-col" style={{ gap: "var(--ot-space-3)" }}>
       {/* Usta seçimi */}
       {ustalar.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <label htmlFor="ad-mechanicId" className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
-            Sorumlu usta
-          </label>
-          <select
-            id="ad-mechanicId"
-            name="mechanicId"
-            defaultValue={arac.createdById}
-            required
-            className={INP}
-          >
+        <div className="flex flex-col">
+          <label htmlFor="ad-mechanicId" style={LBL_S}>Sorumlu usta</label>
+          <select id="ad-mechanicId" name="mechanicId" defaultValue={arac.createdById} required style={INP_S}>
             {ustalar.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.email})
-              </option>
+              <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
             ))}
           </select>
         </div>
       )}
 
-      {/* Gizli durum — akıştan otomatik yönetiliyor */}
       <input type="hidden" name="status" value={arac.status} />
 
       <div className="grid gap-3 sm:grid-cols-2">
-        {/* Plaka — otomatik formatlı */}
-        <div className="flex flex-col gap-1">
-          <label htmlFor="ad-plate" className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>Plaka</label>
+        <div className="flex flex-col">
+          <label htmlFor="ad-plate" style={LBL_S}>Plaka</label>
           <input
-            id="ad-plate"
-            name="plate"
-            type="text"
-            required
-            autoComplete="off"
+            id="ad-plate" name="plate" type="text" required autoComplete="off"
             value={plaka}
             onChange={(e) => setPlaka(formatPlaka(e.target.value))}
-            className={`${INP} font-mono tracking-widest uppercase`}
+            style={{ ...INP_S, fontFamily: "monospace", letterSpacing: "0.1em" }}
+            className="uppercase"
           />
         </div>
 
         <Alan id="ad-customerName" name="customerName" label="Müşteri" defaultValue={arac.customerName} />
 
-        <div className="flex flex-col gap-1">
-          <label htmlFor="ad-customerPhone" className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
-            Telefon <span style={{ color: "var(--theme-muted)", fontWeight: 400 }}>(isteğe bağlı)</span>
+        <div className="flex flex-col">
+          <label htmlFor="ad-customerPhone" style={LBL_S}>
+            Telefon <span style={{ fontWeight: 400, color: "var(--ot-text-muted)" }}>(isteğe bağlı)</span>
           </label>
           <input
-            id="ad-customerPhone"
-            name="customerPhone"
-            type="text"
-            inputMode="numeric"
+            id="ad-customerPhone" name="customerPhone" type="text" inputMode="numeric"
             placeholder="(5__) ___ __ __"
             value={telefon}
             onChange={(e) => setTelefon(formatTelefon(e.target.value))}
-            className={`${INP} font-mono tracking-wider`}
+            style={{ ...INP_S, fontFamily: "monospace", letterSpacing: "0.05em" }}
           />
         </div>
 
-        <Alan id="ad-brand" name="brand" label="Marka" defaultValue={arac.brand} />
-        <Alan id="ad-model" name="model" label="Model" defaultValue={arac.model} />
-
+        <Alan id="ad-brand"   name="brand"   label="Marka"     defaultValue={arac.brand} />
+        <Alan id="ad-model"   name="model"   label="Model"     defaultValue={arac.model} />
         <Alan id="ad-mileage" name="mileage" label="Kilometre" defaultValue={String(arac.mileage)} type="number" />
       </div>
 
       {state?.hata && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p style={{ borderRadius: "var(--ot-radius-sm)", padding: "8px 12px", background: "var(--ot-danger-subtle)", color: "var(--ot-danger)", fontSize: "var(--ot-text-body-size)", fontWeight: 600 }}>
           {state.hata}
         </p>
       )}
       {state?.basarili && (
-        <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">
-          Kaydedildi.
+        <p style={{ borderRadius: "var(--ot-radius-sm)", padding: "8px 12px", background: "var(--ot-success-subtle)", color: "var(--ot-success)", fontSize: "var(--ot-text-body-size)", fontWeight: 600 }}>
+          ✓ Kaydedildi.
         </p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        {/* Sol: Aracı Sil */}
         <button
           type="button"
           disabled={silBeklemede}
           onClick={() => {
-            if (!window.confirm("Bu aracı ve tüm parçalarını silmek istediğinize emin misiniz?"))
-              return;
-            startSilTransition(async () => {
-              await aracSil(arac.id);
-            });
+            if (!window.confirm("Bu aracı ve tüm parçalarını silmek istediğinize emin misiniz?")) return;
+            startSilTransition(async () => { await aracSil(arac.id); });
           }}
-          className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+          style={{
+            borderRadius: "var(--ot-radius-sm)",
+            border: "1px solid var(--ot-danger)",
+            padding: "6px 14px",
+            fontSize: "var(--ot-text-label-size)",
+            fontWeight: 700,
+            color: "var(--ot-danger)",
+            background: "transparent",
+            opacity: silBeklemede ? 0.6 : 1,
+          }}
         >
           {silBeklemede ? "Siliniyor..." : "Aracı Sil"}
         </button>
 
-        {/* Sağ: Geri al + Kaydet + Kapat */}
         <div className="flex flex-wrap items-center gap-2">
           {arac.pricedAt && (
             <button
@@ -384,15 +396,20 @@ function AdminDuzenleForm({
                   : "Fiyat ve işçilik sıfırlanacak, araç fiyatlandırma aşamasında kalacak. Devam edilsin mi?";
                 if (!window.confirm(mesaj)) return;
                 startGeriTransition(async () => {
-                  if (arac.paidAt) {
-                    await araciOdemeyeGeriAl(arac.id);
-                  } else {
-                    await araciFiyatlandirmayaAl(arac.id);
-                  }
+                  if (arac.paidAt) await araciOdemeyeGeriAl(arac.id);
+                  else await araciFiyatlandirmayaAl(arac.id);
                 });
               }}
-              className="rounded-lg px-3 py-2 text-sm font-semibold transition hover:opacity-80 disabled:opacity-60"
-              style={{ border: "1px solid var(--theme-accent)", color: "var(--theme-accent)", background: "transparent" }}
+              style={{
+                borderRadius: "var(--ot-radius-sm)",
+                border: "1px solid var(--ot-brand)",
+                padding: "6px 14px",
+                fontSize: "var(--ot-text-label-size)",
+                fontWeight: 700,
+                color: "var(--ot-brand)",
+                background: "transparent",
+                opacity: geriBeklemede ? 0.6 : 1,
+              }}
             >
               {geriBeklemede ? "..." : "← Fiyatlandırmayı Sıfırla"}
             </button>
@@ -400,14 +417,30 @@ function AdminDuzenleForm({
           <button
             type="button"
             onClick={onKapat}
-            className="rounded-lg border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-600 hover:bg-zinc-50"
+            style={{
+              borderRadius: "var(--ot-radius-sm)",
+              border: "1px solid var(--ot-border-strong)",
+              padding: "6px 14px",
+              fontSize: "var(--ot-text-label-size)",
+              fontWeight: 700,
+              color: "var(--ot-text-secondary)",
+              background: "transparent",
+            }}
           >
             Kapat
           </button>
           <button
             type="submit"
             disabled={beklemede}
-            className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            style={{
+              borderRadius: "var(--ot-radius-sm)",
+              background: "var(--ot-brand)",
+              color: "var(--ot-brand-text)",
+              padding: "6px 18px",
+              fontSize: "var(--ot-text-label-size)",
+              fontWeight: 800,
+              opacity: beklemede ? 0.6 : 1,
+            }}
           >
             {beklemede ? "Kaydediliyor..." : "Kaydet"}
           </button>
@@ -418,31 +451,140 @@ function AdminDuzenleForm({
 }
 
 function Alan({
-  id,
-  name,
-  label,
-  defaultValue = "",
-  type = "text",
+  id, name, label, defaultValue = "", type = "text",
 }: {
-  id: string;
-  name: string;
-  label: string;
-  defaultValue?: string;
-  type?: string;
+  id: string; name: string; label: string; defaultValue?: string; type?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-xs font-semibold text-zinc-600">
-        {label}
-      </label>
+    <div className="flex flex-col">
+      <label htmlFor={id} style={LBL_S}>{label}</label>
       <input
-        id={id}
-        name={name}
-        type={type}
+        id={id} name={name} type={type}
         min={type === "number" ? 0 : undefined}
         defaultValue={defaultValue}
         required
-        className={INP}
+        style={INP_S}
+        className={type !== "number" ? "uppercase-input" : ""}
+      />
+    </div>
+  );
+}
+
+/* ── Araç Not Alanı ─────────────────────────────────────────────── */
+export function AracNotAlani({
+  aracId,
+  note,
+  vurgu = false,
+}: {
+  aracId: string;
+  note: string | null;
+  vurgu?: boolean;
+}) {
+  const [not, setNot] = useState(note ?? "");
+  const [notDurum, setNotDurum] = useState<"bos" | "kaydediliyor" | "kaydedildi">("bos");
+  const [, startTransition] = useTransition();
+
+  function notKaydet(yeniNot: string) {
+    setNotDurum("kaydediliyor");
+    startTransition(async () => {
+      await aracNotGuncelle(aracId, yeniNot);
+      setNotDurum("kaydedildi");
+      setTimeout(() => setNotDurum("bos"), 2000);
+    });
+  }
+
+  const textareaStyle: React.CSSProperties = {
+    width: "100%",
+    resize: "none",
+    borderRadius: "var(--ot-radius-sm)",
+    padding: "10px 14px",
+    fontSize: "var(--ot-text-body-size)",
+    outline: "none",
+    transition: "border-color 0.15s",
+    color: "var(--ot-text-primary)",
+  };
+
+  if (vurgu) {
+    return (
+      <div
+        className="rounded-2xl p-4"
+        style={{
+          background: "var(--ot-brand-subtle)",
+          border: "2px solid color-mix(in srgb, var(--ot-brand) 40%, transparent)",
+          boxShadow: "var(--ot-shadow-sm)",
+        }}
+      >
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center gap-2">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--ot-brand)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            <label
+              style={{
+                fontSize: "var(--ot-text-label-size)",
+                fontWeight: 900,
+                textTransform: "uppercase",
+                letterSpacing: "var(--ot-text-label-spacing)",
+                color: "var(--ot-brand)",
+              }}
+            >
+              Araç Notu
+            </label>
+          </div>
+          {notDurum === "kaydediliyor" && (
+            <span style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)" }}>Kaydediliyor...</span>
+          )}
+          {notDurum === "kaydedildi" && (
+            <span style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 600, color: "var(--ot-brand)" }}>✓ Kaydedildi</span>
+          )}
+        </div>
+        <textarea
+          value={not}
+          onChange={(e) => { setNot(e.target.value); setNotDurum("bos"); }}
+          onBlur={(e) => { if (e.target.value !== (note ?? "")) notKaydet(e.target.value); }}
+          rows={3}
+          placeholder="Yapılan işlemler, müşteri talepleri, dikkat edilecek noktalar..."
+          style={{
+            ...textareaStyle,
+            background: "var(--ot-surface-raised)",
+            border: "1px solid color-mix(in srgb, var(--ot-brand) 30%, transparent)",
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="rounded-2xl p-4"
+      style={{
+        background: "var(--ot-surface-raised)",
+        border: "1px solid var(--ot-border-subtle)",
+        boxShadow: "var(--ot-shadow-sm)",
+      }}
+    >
+      <div className="flex items-center justify-between mb-2">
+        <label style={{ fontSize: "var(--ot-text-body-size)", fontWeight: 700, color: "var(--ot-text-primary)" }}>
+          Not
+        </label>
+        {notDurum === "kaydediliyor" && (
+          <span style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)" }}>Kaydediliyor...</span>
+        )}
+        {notDurum === "kaydedildi" && (
+          <span style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 600, color: "var(--ot-brand)" }}>✓ Kaydedildi</span>
+        )}
+      </div>
+      <textarea
+        value={not}
+        onChange={(e) => { setNot(e.target.value); setNotDurum("bos"); }}
+        onBlur={(e) => { if (e.target.value !== (note ?? "")) notKaydet(e.target.value); }}
+        rows={3}
+        placeholder="Yapılan işlemler, müşteri talepleri, dikkat edilecek noktalar..."
+        style={{
+          ...textareaStyle,
+          background: "var(--ot-surface-sunken)",
+          border: "1px solid var(--ot-border-subtle)",
+        }}
       />
     </div>
   );

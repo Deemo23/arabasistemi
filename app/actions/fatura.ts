@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { verifyAdmin } from "@/lib/dal";
 import { z } from "zod";
+import { logKaydet } from "@/lib/activity-log";
 
 const FaturaSchema = z.object({
   invoiceNo: z.string().optional(),
@@ -31,7 +32,7 @@ export async function faturaEkle(
 
   const parsed = FaturaSchema.safeParse(raw);
   if (!parsed.success) {
-    return { hata: parsed.error.issues[0].message };
+    return { hata: parsed.error.issues[0]?.message ?? "Bilgileri kontrol edin." };
   }
 
   let items: { description: string; amount: number }[];
@@ -48,7 +49,7 @@ export async function faturaEkle(
     return { hata: "Kalem verisi geçersiz" };
   }
 
-  await prisma.invoice.create({
+  const fatura = await prisma.invoice.create({
     data: {
       businessId: session.businessId,
       invoiceNo: parsed.data.invoiceNo || null,
@@ -62,6 +63,20 @@ export async function faturaEkle(
         })),
       },
     },
+    select: { id: true },
+  });
+
+  const toplamTutar = items.reduce((t, i) => t + i.amount, 0);
+
+  await logKaydet({
+    businessId: session.businessId,
+    userId: session.userId,
+    userName: session.name,
+    action: "FATURA_EKLENDI",
+    entity: "Invoice",
+    entityId: fatura.id,
+    entityName: parsed.data.issuer,
+    detail: `${parsed.data.invoiceNo ? `No: ${parsed.data.invoiceNo} · ` : ""}Toplam: ${toplamTutar} TL · ${items.length} kalem`,
   });
 
   revalidatePath("/panel/faturalar");
@@ -72,8 +87,26 @@ export async function faturaEkle(
 export async function faturaSil(faturaId: string): Promise<void> {
   const session = await verifyAdmin();
 
+  const fatura = await prisma.invoice.findFirst({
+    where: { id: faturaId, businessId: session.businessId },
+    select: { id: true, issuer: true, invoiceNo: true },
+  });
+
+  if (!fatura) return;
+
   await prisma.invoice.delete({
     where: { id: faturaId, businessId: session.businessId },
+  });
+
+  await logKaydet({
+    businessId: session.businessId,
+    userId: session.userId,
+    userName: session.name,
+    action: "FATURA_SILINDI",
+    entity: "Invoice",
+    entityId: faturaId,
+    entityName: fatura.issuer,
+    detail: fatura.invoiceNo ? `No: ${fatura.invoiceNo}` : undefined,
   });
 
   revalidatePath("/panel/faturalar");

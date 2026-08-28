@@ -13,9 +13,20 @@ export function StokSilButton({ stokId }: { stokId: string }) {
         if (!window.confirm("Bu stok kalemini silmek istiyor musunuz?")) return;
         startTransition(async () => stokSil(stokId));
       }}
-      className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50"
+      style={{
+        borderRadius: "var(--ot-radius-sm)",
+        border: "1px solid var(--ot-danger)",
+        padding: "6px 14px",
+        fontSize: "var(--ot-text-label-size)",
+        fontWeight: 700,
+        color: "var(--ot-danger)",
+        background: "transparent",
+        opacity: beklemede ? 0.6 : 1,
+        cursor: beklemede ? "not-allowed" : "pointer",
+        transition: "opacity 0.15s, background 0.15s",
+      }}
     >
-      {beklemede ? "Siliniyor..." : "Sil"}
+      {beklemede ? "Siliniyor..." : "Stok Kalemini Sil"}
     </button>
   );
 }

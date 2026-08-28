@@ -5,15 +5,15 @@ import CiroDashboard from "./ciro-dashboard";
 export default async function CiroPage() {
   const session = await verifyAdmin();
 
-  // Toplam fatura gideri
-  const faturalar = await prisma.invoice.findMany({
+  // Fatura giderleri — ham tarih+tutar listesi olarak geçirilir; dönem filtresi client'ta uygulanır
+  const faturaHam = await prisma.invoice.findMany({
     where: { businessId: session.businessId },
-    select: { items: { select: { amount: true } } },
+    select: { date: true, items: { select: { amount: true } } },
   });
-  const toplamGider = faturalar.reduce(
-    (t, f) => t + f.items.reduce((s, i) => s + Number(i.amount), 0),
-    0
-  );
+  const faturaGiderListesi = faturaHam.map((f) => ({
+    date: f.date.toISOString(),
+    tutar: f.items.reduce((s, i) => s + Number(i.amount), 0),
+  }));
 
   // Sadece ödemesi tamamlanmış araçları çek
   const araclar = await prisma.vehicle.findMany({
@@ -50,29 +50,17 @@ export default async function CiroPage() {
     labor: Number(v.labor ?? 0),
     collectedAmount: Number(v.collectedAmount ?? 0),
     discount: Number(v.discount ?? 0),
-    // Parça kârı: (satış - alış) * adet - iskonto
-    // Stoktan gelen parçaların satış tahsilatı
-    stokParcaSatisi: v.parts.reduce((t, p) => {
+    // Stok parça KÂRI = (satış - alış) × adet - iskonto
+    stokParcaKari: v.parts.reduce((t, p) => {
       if (!p.stockItemId) return t;
-      const satis = Number(p.sellPrice ?? 0);
-      const adet = p.quantity;
-      const piskonto = Number(p.discount ?? 0);
-      return t + Math.max(0, satis * adet - piskonto);
+      const kar = (Number(p.sellPrice ?? 0) - Number(p.buyPrice ?? 0)) * p.quantity;
+      return t + Math.max(0, kar - Number(p.discount ?? 0));
     }, 0),
-    // Stok dışı parça satış tahsilatı
-    stokDisiParcaSatisi: v.parts.reduce((t, p) => {
+    // Stok dışı parça KÂRI = (satış - alış) × adet - iskonto
+    stokDisiParcaKari: v.parts.reduce((t, p) => {
       if (p.stockItemId) return t;
-      const satis = Number(p.sellPrice ?? 0);
-      const adet = p.quantity;
-      const piskonto = Number(p.discount ?? 0);
-      return t + Math.max(0, satis * adet - piskonto);
-    }, 0),
-    // Stok dışı parça gideri: sadece stoktan çekilmeden elle eklenen parçaların alış bedeli
-    stokDisiGider: v.parts.reduce((t, p) => {
-      if (p.stockItemId) return t;
-      const alis = Number(p.buyPrice ?? 0);
-      const adet = p.quantity;
-      return t + alis * adet;
+      const kar = (Number(p.sellPrice ?? 0) - Number(p.buyPrice ?? 0)) * p.quantity;
+      return t + Math.max(0, kar - Number(p.discount ?? 0));
     }, 0),
     paidAt: v.paidAt?.toISOString() ?? null,
     paymentMethod: v.paymentMethod ?? null,
@@ -91,5 +79,5 @@ export default async function CiroPage() {
     createdAt: k.createdAt.toISOString(),
   }));
 
-  return <CiroDashboard araclar={araclarSer} toplamGider={toplamGider} kasaSatislari={kasaSatislari} />;
+  return <CiroDashboard araclar={araclarSer} faturaGiderListesi={faturaGiderListesi} kasaSatislari={kasaSatislari} />;
 }

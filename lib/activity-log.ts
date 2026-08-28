@@ -18,19 +18,24 @@ export type LogAction =
   | "TEDARIKCI_EKLENDI"
   | "TEDARIKCI_GUNCELLENDI"
   | "TEDARIKCI_SILINDI"
+  | "TEDARIKCI_BORC_ODENDI"
   | "USTA_EKLENDI"
   | "USTA_GUNCELLENDI"
   | "USTA_SILINDI"
+  | "FATURA_EKLENDI"
+  | "FATURA_SILINDI"
   | "GIRIS_BASARISIZ"
   | "GIRIS_KILITLI"
   | "YETKI_REDDI"
-  | "UPLOAD_REDDI";
+  | "UPLOAD_REDDI"
+  | "SIFRE_DEGISTIRILDI";
 
 export type GuvenlikAksiyon =
   | "GIRIS_BASARISIZ"
   | "GIRIS_KILITLI"
   | "YETKI_REDDI"
-  | "UPLOAD_REDDI";
+  | "UPLOAD_REDDI"
+  | "SIFRE_DEGISTIRILDI";
 
 /** Güvenlik / denetim olayları — İşlem Geçmişi’nden ayrı listelenir. */
 export const GUVENLIK_AKSIYONLARI: readonly GuvenlikAksiyon[] = [
@@ -38,6 +43,7 @@ export const GUVENLIK_AKSIYONLARI: readonly GuvenlikAksiyon[] = [
   "GIRIS_KILITLI",
   "YETKI_REDDI",
   "UPLOAD_REDDI",
+  "SIFRE_DEGISTIRILDI",
 ] as const;
 
 export function guvenlikAksiyonuMu(action: string): action is GuvenlikAksiyon {
@@ -132,13 +138,17 @@ export const LOG_ETIKET: Record<LogAction, string> = {
   TEDARIKCI_EKLENDI: "Tedarikçi eklendi",
   TEDARIKCI_GUNCELLENDI: "Tedarikçi güncellendi",
   TEDARIKCI_SILINDI: "Tedarikçi silindi",
+  TEDARIKCI_BORC_ODENDI: "Tedarikçi borç ödemesi",
   USTA_EKLENDI: "Usta eklendi",
   USTA_GUNCELLENDI: "Usta güncellendi",
   USTA_SILINDI: "Usta silindi",
+  FATURA_EKLENDI: "Fatura eklendi",
+  FATURA_SILINDI: "Fatura silindi",
   GIRIS_BASARISIZ: "Başarısız giriş denemesi",
   GIRIS_KILITLI: "Kilitliyken giriş denemesi",
   YETKI_REDDI: "Yetkisiz erişim denemesi",
   UPLOAD_REDDI: "Dosya yükleme reddedildi",
+  SIFRE_DEGISTIRILDI: "Şifre değiştirildi",
 };
 
 /** Panelde gösterilecek kısa açıklama (salt okunur güvenlik listesi). */
@@ -151,4 +161,6 @@ export const GUVENLIK_ACIKLAMA: Record<GuvenlikAksiyon, string> = {
     "Oturum açık bir kullanıcı, yetkisi olmadığı bir araca veya kayda erişmeye çalışmış.",
   UPLOAD_REDDI:
     "Parça fotoğrafı yüklemesi güvenlik veya dosya kuralları nedeniyle reddedilmiş.",
+  SIFRE_DEGISTIRILDI:
+    "Kullanıcı kendi şifresini başarıyla değiştirdi.",
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useEffect } from "react";
+import { useActionState, useState, useEffect, useRef, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { odemeKaydet } from "@/app/actions/araclar";
 import { tarihSaatYaz } from "@/lib/tarih";
@@ -40,6 +40,8 @@ export type OdemeOzet = {
   }[];
 };
 
+type Tedarikci = { id: string; name: string };
+
 export default function AdminOdemePanel({
   aracId,
   toplamFiyat,
@@ -51,6 +53,7 @@ export default function AdminOdemePanel({
   paymentMethod: mevcutYontem,
   paymentDetail: mevcutDetail,
   ozet,
+  tedarikciler = [],
 }: {
   aracId: string;
   toplamFiyat: number;
@@ -62,6 +65,7 @@ export default function AdminOdemePanel({
   paymentMethod: string | null;
   paymentDetail: string | null;
   ozet: OdemeOzet;
+  tedarikciler?: Tedarikci[];
 }) {
   const action = odemeKaydet.bind(null, aracId);
   const [state, formAction, beklemede] = useActionState(action, undefined);
@@ -75,14 +79,23 @@ export default function AdminOdemePanel({
 
   const alınacakTutar = paidAmount > 0 ? paidAmount : toplamFiyat;
   const [discountDeger, setDiscountDeger] = useState(discount > 0 ? String(discount) : "");
-  const [odenenDeger, setOdenenDeger] = useState(
-    collectedAmount != null ? String(collectedAmount) : ""
-  );
+  // Kümülatif toplam değil, "bu seferki taksit" bekleniyor — başlangıç değeri boş
+  const [odenenDeger, setOdenenDeger] = useState("");
   const [ozetAcik, setOzetAcik] = useState(false);
   const [seciliYontem, setSeciliYontem] = useState<OdemeYontemi | "">(
     (mevcutYontem as OdemeYontemi) ?? ""
   );
   const [detayDeger, setDetayDeger] = useState(mevcutDetail ?? "");
+  const [posTedarikciId, setPosTedarikciId] = useState("");
+  const [posArama, setPosArama] = useState(mevcutYontem === "KREDI_KARTI" && mevcutDetail ? mevcutDetail : "");
+  const [posAramaAcik, setPosAramaAcik] = useState(false);
+  const posInputRef = useRef<HTMLInputElement>(null);
+
+  const filtrelenmisTedarikci = useMemo(() => {
+    const q = posArama.toLowerCase().trim();
+    if (q.length < 2) return [];
+    return tedarikciler.filter((t) => t.name.toLowerCase().includes(q)).slice(0, 8);
+  }, [posArama, tedarikciler]);
 
   const seciliYontemBilgi = ODEME_YONTEMLERI.find((y) => y.value === seciliYontem);
 
@@ -289,18 +302,18 @@ export default function AdminOdemePanel({
           <input type="hidden" name="paymentMethod" value={seciliYontem} />
         </div>
 
-        {/* Havale / Kredi Kartı ek alan */}
-        {seciliYontemBilgi?.detail && (
+        {/* Havale ek alan */}
+        {seciliYontem === "HAVALE" && (
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
-              {seciliYontemBilgi.detail} <span style={{ color: "#ef4444" }}>*</span>
+              Ad Soyad <span style={{ color: "#ef4444" }}>*</span>
             </label>
             <input
               type="text"
               name="paymentDetail"
               value={detayDeger}
               onChange={(e) => setDetayDeger(e.target.value.toUpperCase())}
-              placeholder={seciliYontem === "HAVALE" ? "Ad Soyad..." : "İşletme adı..."}
+              placeholder="Ad Soyad..."
               className="uppercase-input"
               style={!detayDeger
                 ? { border: "1px solid #ef4444", background: "var(--theme-surface-soft)", color: "var(--theme-text)", borderRadius: "0.5rem", padding: "0.5rem 0.75rem", fontSize: "0.875rem", outline: "none", width: "100%" }
@@ -308,8 +321,74 @@ export default function AdminOdemePanel({
             />
           </div>
         )}
-        {!seciliYontemBilgi?.detail && (
+
+        {/* Kredi Kartı — Tedarikçi POS autocomplete */}
+        {seciliYontem === "KREDI_KARTI" && (
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
+              Tedarikçi POS&apos;u <span className="font-normal" style={{ color: "var(--theme-muted)" }}>(isteğe bağlı — borç düşmek için seçin)</span>
+            </label>
+            <div className="relative">
+              <input
+                ref={posInputRef}
+                type="text"
+                autoComplete="off"
+                value={posArama}
+                onChange={(e) => {
+                  setPosArama(e.target.value);
+                  setPosTedarikciId("");
+                  setDetayDeger(e.target.value.toUpperCase());
+                  setPosAramaAcik(true);
+                }}
+                onFocus={() => setPosAramaAcik(true)}
+                onBlur={() => setTimeout(() => setPosAramaAcik(false), 150)}
+                placeholder="Tedarikçi adı yazın (min. 2 karakter)..."
+                style={inpStyle}
+              />
+              {posTedarikciId && (
+                <button
+                  type="button"
+                  onClick={() => { setPosTedarikciId(""); setPosArama(""); setDetayDeger(""); posInputRef.current?.focus(); }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-sm hover:opacity-70"
+                  style={{ color: "var(--theme-muted)" }}
+                >✕</button>
+              )}
+              {posAramaAcik && filtrelenmisTedarikci.length > 0 && (
+                <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl shadow-lg" style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface)" }}>
+                  {filtrelenmisTedarikci.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onMouseDown={() => {
+                        setPosTedarikciId(t.id);
+                        setPosArama(t.name);
+                        setDetayDeger(t.name);
+                        setPosAramaAcik(false);
+                      }}
+                      className="w-full px-3 py-2 text-left text-sm transition hover:opacity-80"
+                      style={{ borderBottom: "1px solid var(--theme-border)", color: "var(--theme-text)" }}
+                    >
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <input type="hidden" name="paymentDetail" value={detayDeger} />
+            <input type="hidden" name="posTedarikciId" value={posTedarikciId} />
+            {posTedarikciId && (
+              <p className="text-[11px] font-semibold" style={{ color: "var(--theme-accent)" }}>
+                ✓ {posArama} — tam ödeme alınırsa borç düşülecek
+              </p>
+            )}
+          </div>
+        )}
+
+        {seciliYontem !== "HAVALE" && seciliYontem !== "KREDI_KARTI" && (
           <input type="hidden" name="paymentDetail" value="" />
+        )}
+        {seciliYontem !== "KREDI_KARTI" && (
+          <input type="hidden" name="posTedarikciId" value="" />
         )}
 
         {/* Satır 1: Alınacak tutar (readonly) + İskonto */}
@@ -384,7 +463,7 @@ export default function AdminOdemePanel({
 
         <button
           type="submit"
-          disabled={beklemede || !odenenDeger}
+          disabled={beklemede || !odenenDeger || !seciliYontem}
           className="w-full rounded-xl py-4 text-lg font-black tracking-wide shadow-md transition-all hover:opacity-90 hover:shadow-lg active:scale-[0.98] disabled:opacity-50"
           style={{ background: tamOdendi ? "var(--theme-accent)" : "#3a3a3a", color: tamOdendi ? "#0d0d0d" : "#f5f5f5" }}
         >

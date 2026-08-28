@@ -54,6 +54,9 @@ export default function StatCard({
         ...style,
       }}
       onClick={onClick}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } } : undefined}
       onMouseEnter={onClick ? (e) => {
         (e.currentTarget as HTMLDivElement).style.boxShadow = "var(--ot-shadow-md)";
       } : undefined}

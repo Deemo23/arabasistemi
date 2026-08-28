@@ -3,14 +3,9 @@ import { notFound } from "next/navigation";
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { tarihSaatYaz } from "@/lib/tarih";
+import { formatPara } from "@/lib/para-format";
 import { StokSilButton } from "../stok-form";
 import StokGuncelleForm from "./stok-guncelle-form";
-
-const para = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 0,
-});
 
 export default async function StokDetayPage({
   params,
@@ -42,39 +37,90 @@ export default async function StokDetayPage({
   const toplamDeger = Number(stok.buyPrice) * stok.quantity;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+    <div
+      className="mx-auto flex w-full max-w-3xl flex-col"
+      data-density="compact"
+      style={{ gap: "var(--ot-space-6)" }}
+    >
       <Link
         href="/panel/stok"
-        className="text-xs font-semibold text-[var(--theme-accent)] hover:underline"
+        style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 700, color: "var(--ot-brand)" }}
+        className="hover:underline"
       >
-        Stok listesine dön
+        ← Stok listesine dön
       </Link>
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+      {/* Başlık + durum */}
+      <div
+        className="rounded-2xl p-5"
+        style={{ border: "1px solid var(--ot-border-subtle)", background: "var(--ot-surface-raised)", boxShadow: "var(--ot-shadow-sm)" }}
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-lg font-black text-zinc-900">{stok.name}</h1>
-            {stok.brand && (
-              <p className="text-xs font-semibold text-zinc-500">Marka: {stok.brand}</p>
-            )}
-            {stok.supplier && (
-              <p className="text-xs text-zinc-500">Tedarikçi: {stok.supplier}</p>
-            )}
-            <p className="mt-1 text-xs text-zinc-500">
-              Stok değeri: {para.format(toplamDeger)}
-            </p>
-            <p className="text-[11px] text-zinc-400">
-              Oluşturulma: {tarihSaatYaz(stok.createdAt)} · Güncelleme:{" "}
-              {tarihSaatYaz(stok.updatedAt)}
+            <h1
+              style={{
+                fontSize: "var(--ot-text-display-size)",
+                fontWeight: "var(--ot-text-display-weight)" as React.CSSProperties["fontWeight"],
+                color: "var(--ot-text-primary)",
+                lineHeight: "var(--ot-text-display-lh)",
+              }}
+            >
+              {stok.name}
+            </h1>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {stok.brand && (
+                <span
+                  style={{
+                    fontSize: "10px", fontWeight: 700,
+                    background: "var(--ot-surface-sunken)", color: "var(--ot-text-secondary)",
+                    border: "1px solid var(--ot-border-subtle)", borderRadius: "var(--ot-radius-sm)",
+                    padding: "2px 8px",
+                  }}
+                >
+                  {stok.brand}
+                </span>
+              )}
+              {stok.supplier && (
+                <span
+                  style={{
+                    fontSize: "10px", fontWeight: 600,
+                    color: "var(--ot-text-muted)",
+                  }}
+                >
+                  Tedarikçi: {stok.supplier}
+                </span>
+              )}
+            </div>
+            <p style={{ marginTop: "var(--ot-space-2)", fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)", fontVariantNumeric: "tabular-nums" }}>
+              Stok değeri: {formatPara(toplamDeger)} · Oluşturulma: {tarihSaatYaz(stok.createdAt)} · Güncelleme: {tarihSaatYaz(stok.updatedAt)}
             </p>
           </div>
           {stok.quantity <= 2 && (
-            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
+            <span
+              style={{
+                fontSize: "10px", fontWeight: 700,
+                background: "var(--ot-warning-subtle)", color: "var(--ot-warning)",
+                border: "1px solid var(--ot-warning)", borderRadius: "var(--ot-radius-sm)",
+                padding: "4px 10px", whiteSpace: "nowrap",
+              }}
+            >
               Düşük stok
             </span>
           )}
         </div>
+      </div>
 
+      {/* Güncelleme formu */}
+      <div
+        className="rounded-2xl p-5"
+        style={{ border: "1px solid var(--ot-border-subtle)", background: "var(--ot-surface-raised)", boxShadow: "var(--ot-shadow-sm)" }}
+      >
+        <p
+          className="mb-4"
+          style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 700, letterSpacing: "var(--ot-text-label-spacing)", textTransform: "uppercase", color: "var(--ot-text-muted)" }}
+        >
+          Stok Bilgileri
+        </p>
         <StokGuncelleForm
           stokId={stok.id}
           name={stok.name}
@@ -89,33 +135,53 @@ export default async function StokDetayPage({
         />
       </div>
 
+      {/* Alım geçmişi */}
       {purchases.length > 0 && (
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
-          <div className="border-b border-zinc-100 px-4 py-3">
-            <h2 className="text-sm font-bold text-zinc-900">Alım Geçmişi</h2>
+        <div
+          className="overflow-hidden rounded-2xl"
+          style={{ border: "1px solid var(--ot-border-subtle)", background: "var(--ot-surface-raised)", boxShadow: "var(--ot-shadow-sm)" }}
+        >
+          <div
+            className="px-5 py-4"
+            style={{ borderBottom: "1px solid var(--ot-border-subtle)" }}
+          >
+            <p style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 700, letterSpacing: "var(--ot-text-label-spacing)", textTransform: "uppercase", color: "var(--ot-text-muted)" }}>
+              Alım Geçmişi
+            </p>
           </div>
-          <div className="divide-y divide-zinc-100">
+          <ul className="divide-y" style={{ borderColor: "var(--ot-border-subtle)" }}>
             {purchases.map((alim) => (
-              <div key={alim.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 text-xs">
+              <li
+                key={alim.id}
+                className="flex flex-wrap items-start justify-between gap-2 px-5 py-3"
+              >
                 <div>
-                  <p className="font-semibold text-zinc-800">
-                    {alim.quantity} adet · {para.format(Number(alim.buyPrice))} alış
+                  <p style={{ fontSize: "var(--ot-text-body-size)", fontWeight: 600, color: "var(--ot-text-primary)", fontVariantNumeric: "tabular-nums" }}>
+                    {alim.quantity} adet · {formatPara(Number(alim.buyPrice))} alış
                   </p>
-                  <p className="text-zinc-500">
+                  <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)" }}>
                     {[alim.brand, alim.supplier].filter(Boolean).join(" · ")}
                     {alim.invoiceNo ? ` · Fatura: ${alim.invoiceNo}` : ""}
                   </p>
                 </div>
-                <p className="text-zinc-400">{tarihSaatYaz(alim.purchasedAt)}</p>
-              </div>
+                <span style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)", fontVariantNumeric: "tabular-nums" }}>
+                  {tarihSaatYaz(alim.purchasedAt)}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
 
-      <div className="rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="mb-2 text-sm font-bold text-red-800">Tehlikeli Alan</h2>
-        <p className="mb-3 text-xs text-zinc-600">
+      {/* Tehlikeli alan */}
+      <div
+        className="rounded-2xl p-5"
+        style={{ border: "1px solid var(--ot-danger)", background: "var(--ot-danger-subtle)" }}
+      >
+        <p style={{ fontSize: "var(--ot-text-body-size)", fontWeight: 700, color: "var(--ot-danger)", marginBottom: "var(--ot-space-1)" }}>
+          Tehlikeli Alan
+        </p>
+        <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-secondary)", marginBottom: "var(--ot-space-3)" }}>
           Bu stok kalemini silerseniz listeden kalkar. Araçlara eklenmiş parçalar silinmez.
         </p>
         <StokSilButton stokId={stok.id} />

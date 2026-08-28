@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
+import { formatPara } from "@/lib/para-format";
 import KasaGecmisIstemci from "./kasa-gecmis-istemci";
 
 export default async function KasaGecmisPage({
@@ -28,18 +29,35 @@ export default async function KasaGecmisPage({
   const toplamTahsilat = satislarSer.reduce((t, s) => t + s.amount, 0);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
+    <div
+      className="mx-auto flex w-full max-w-2xl flex-col"
+      data-density="compact"
+      style={{ gap: "var(--ot-space-6)" }}
+    >
       {/* Başlık */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link href="/panel/kasa-musteri" className="text-xs font-bold hover:opacity-70" style={{ color: "var(--theme-accent)" }}>
-            ← Kasa Müşterisi
-          </Link>
-          <h1 className="mt-1 text-xl font-black" style={{ color: "var(--theme-text)" }}>Kasa Geçmişi</h1>
-          <p className="mt-0.5 text-xs" style={{ color: "var(--theme-muted)" }}>
+      <div>
+        <Link
+          href="/panel/kasa-musteri"
+          style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 700, color: "var(--ot-brand)" }}
+          className="hover:underline"
+        >
+          ← Kasa Müşterisi
+        </Link>
+        <div className="mt-1 flex flex-wrap items-end justify-between gap-2">
+          <h1
+            style={{
+              fontSize: "var(--ot-text-display-size)",
+              fontWeight: "var(--ot-text-display-weight)" as React.CSSProperties["fontWeight"],
+              color: "var(--ot-text-primary)",
+              lineHeight: "var(--ot-text-display-lh)",
+            }}
+          >
+            Kasa Geçmişi
+          </h1>
+          <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)", fontVariantNumeric: "tabular-nums" }}>
             {satislar.length} işlem · Toplam:{" "}
-            <span style={{ color: "var(--theme-accent)", fontWeight: 700 }}>
-              {new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 }).format(toplamTahsilat)}
+            <span style={{ fontWeight: 800, color: "var(--ot-brand)", fontVariantNumeric: "tabular-nums" }}>
+              {formatPara(toplamTahsilat)}
             </span>
           </p>
         </div>

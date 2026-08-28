@@ -46,17 +46,38 @@ export default function StokAlimForm({
   const [stokAramaAcik, setStokAramaAcik] = useState(false);
   const [seciliStok, setSeciliStok] = useState<MevcutStok | null>(null);
   const stokInputRef = useRef<HTMLInputElement>(null);
+  const [buyPrice, setBuyPrice] = useState("");
+  const [sellPrice, setSellPrice] = useState("");
+  const [fiyatHata, setFiyatHata] = useState("");
+  const [tedarikciArama, setTedarikciArama] = useState("");
+  const [seciliTedarikciId, setSeciliTedarikciId] = useState("");
+  const [tedarikciAramaAcik, setTedarikciAramaAcik] = useState(false);
+  const tedarikciInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (state?.basarili) {
       formRef.current?.reset();
       setSeciliStok(null);
       setStokArama("");
+      setBuyPrice("");
+      setSellPrice("");
+      setFiyatHata("");
+      setTedarikciArama("");
+      setSeciliTedarikciId("");
     }
   }, [state]);
 
   const simdi = new Date();
   const yerel = `${simdi.getFullYear()}-${String(simdi.getMonth() + 1).padStart(2, "0")}-${String(simdi.getDate()).padStart(2, "0")}T${String(simdi.getHours()).padStart(2, "0")}:${String(simdi.getMinutes()).padStart(2, "0")}`;
+
+  const filtrelenmisTedarikcilar = useMemo(() => {
+    const q = tedarikciArama.toLowerCase().trim();
+    if (q.length < 2) return [];
+    return tedarikciler.filter((t) =>
+      t.name.toLowerCase().includes(q) ||
+      (t.phone ?? "").includes(q)
+    ).slice(0, 8);
+  }, [tedarikciArama, tedarikciler]);
 
   const filtrelenmisStoklar = useMemo(() => {
     const q = stokArama.toLowerCase().trim();
@@ -146,10 +167,57 @@ export default function StokAlimForm({
       <div className="py-5" style={GRUP_AYRAC}>
         <p className={GRUP_BASLIK} style={{ color: "var(--theme-muted)" }}>Fiyatlandırma</p>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Alan name="buyPrice" label="Alım fiyatı" type="number" required />
-          <Alan name="sellPrice" label="Satış fiyatı" type="number" required />
+          {/* Alım fiyatı — kontrollü */}
+          <div className="flex flex-col gap-1">
+            <label htmlFor="buyPrice" className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
+              Alım fiyatı
+            </label>
+            <input
+              id="buyPrice" name="buyPrice" type="number" required
+              min={0} step="0.01"
+              value={buyPrice}
+              onChange={(e) => {
+                setBuyPrice(e.target.value);
+                const a = parseFloat(e.target.value);
+                const s = parseFloat(sellPrice);
+                if (!isNaN(a) && !isNaN(s) && s < a) {
+                  setFiyatHata("Satış fiyatı alış fiyatından küçük olamaz.");
+                } else {
+                  setFiyatHata("");
+                }
+              }}
+              className={INP}
+              style={INP_S}
+            />
+          </div>
+          {/* Satış fiyatı — kontrollü */}
+          <div className="flex flex-col gap-1">
+            <label htmlFor="sellPrice" className="text-xs font-semibold" style={{ color: "var(--theme-text)" }}>
+              Satış fiyatı
+            </label>
+            <input
+              id="sellPrice" name="sellPrice" type="number" required
+              min={0} step="0.01"
+              value={sellPrice}
+              onChange={(e) => {
+                setSellPrice(e.target.value);
+                const s = parseFloat(e.target.value);
+                const a = parseFloat(buyPrice);
+                if (!isNaN(s) && !isNaN(a) && s < a) {
+                  setFiyatHata("Satış fiyatı alış fiyatından küçük olamaz.");
+                } else {
+                  setFiyatHata("");
+                }
+              }}
+              className={INP}
+              style={INP_S}
+            />
+          </div>
           <Alan name="quantity" label="Alınan adet" type="number" required />
         </div>
+        {fiyatHata && (
+          <p className="mt-2 text-xs font-semibold" style={{ color: "#ef4444" }}>{fiyatHata}</p>
+        )}
       </div>
 
       {/* ── GRUP C: Alım Detayları ── */}
@@ -159,23 +227,63 @@ export default function StokAlimForm({
           <Alan name="purchasedAt" label="Alım tarihi / saati" type="datetime-local" defaultValue={yerel} />
           <Alan name="invoiceNo" label="Fatura / fiş no" opsiyonel />
         </div>
-        {/* Tedarikçi */}
+        {/* Tedarikçi — autocomplete */}
         <div className="mt-3 flex flex-col gap-1">
-          <label htmlFor="supplierId" className="text-xs" style={LBL_OPSIYONEL}>
-            Tedarikçi <span className="ml-1 text-[10px]">(isteğe bağlı)</span>
+          <label className="text-xs" style={LBL_OPSIYONEL}>
+            Tedarikçi <span className="ml-1 text-[10px]">(isteğe bağlı — borç takibi için seçin)</span>
           </label>
-          <select
-            id="supplierId" name="supplierId"
-            className={INP}
-            style={INP_S}
-          >
-            <option value="">— Seçilmedi —</option>
-            {tedarikciler.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}{t.phone ? ` · ${t.phone}` : ""}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <input
+              ref={tedarikciInputRef}
+              type="text"
+              autoComplete="off"
+              value={seciliTedarikciId ? (tedarikciler.find(t => t.id === seciliTedarikciId)?.name ?? tedarikciArama) : tedarikciArama}
+              onChange={(e) => {
+                setTedarikciArama(e.target.value);
+                setSeciliTedarikciId("");
+                setTedarikciAramaAcik(true);
+              }}
+              onFocus={() => setTedarikciAramaAcik(true)}
+              onBlur={() => setTimeout(() => setTedarikciAramaAcik(false), 150)}
+              placeholder="Tedarikçi adı yazın (min. 2 karakter)..."
+              className={INP}
+              style={INP_S}
+            />
+            {seciliTedarikciId && (
+              <button
+                type="button"
+                onClick={() => { setSeciliTedarikciId(""); setTedarikciArama(""); tedarikciInputRef.current?.focus(); }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-sm hover:opacity-70"
+                style={{ color: "var(--theme-muted)" }}
+              >✕</button>
+            )}
+            {tedarikciAramaAcik && filtrelenmisTedarikcilar.length > 0 && (
+              <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl shadow-lg" style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface)" }}>
+                {filtrelenmisTedarikcilar.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onMouseDown={() => {
+                      setSeciliTedarikciId(t.id);
+                      setTedarikciArama(t.name);
+                      setTedarikciAramaAcik(false);
+                    }}
+                    className="flex w-full items-center justify-between px-3 py-2 text-left text-sm transition hover:opacity-80"
+                    style={{ borderBottom: "1px solid var(--theme-border)", color: "var(--theme-text)" }}
+                  >
+                    <span>{t.name}</span>
+                    {t.phone && <span className="text-xs" style={{ color: "var(--theme-muted)" }}>{t.phone}</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <input type="hidden" name="supplierId" value={seciliTedarikciId} />
+          {seciliTedarikciId && (
+            <p className="text-[10px] font-semibold" style={{ color: "var(--theme-accent)" }}>
+              ✓ Seçildi — bu alım tedarikçi borcuna eklenecek
+            </p>
+          )}
           <p className="text-[10px] opacity-60" style={{ color: "var(--theme-muted)" }}>
             Tedarikçi listesini{" "}
             <a href="/panel/tedarikciler" className="underline hover:opacity-100" target="_blank">buradan</a>
@@ -209,7 +317,7 @@ export default function StokAlimForm({
           <p className="mb-3 rounded-xl px-4 py-3 text-sm font-semibold" style={{ background: "rgba(34,197,94,0.1)", color: "#22c55e" }}>✓ Stok alımı kaydedildi.</p>
         )}
         <button
-          disabled={beklemede}
+          disabled={beklemede || !!fiyatHata}
           className="w-full rounded-xl py-3.5 text-base font-black transition hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
           style={{ background: "var(--theme-accent)", color: "#0d0d0d" }}
         >

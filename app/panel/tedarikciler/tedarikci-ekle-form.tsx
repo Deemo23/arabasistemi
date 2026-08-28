@@ -3,6 +3,34 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { tedarikciEkle } from "@/app/actions/tedarikciler";
 
+const INP_S: React.CSSProperties = {
+  border: "1px solid var(--ot-border-subtle)",
+  background: "var(--ot-surface-sunken)",
+  color: "var(--ot-text-primary)",
+  borderRadius: "var(--ot-radius-sm)",
+  padding: "8px 12px",
+  fontSize: "var(--ot-text-body-size)",
+  outline: "none",
+  width: "100%",
+};
+
+const LBL_S: React.CSSProperties = {
+  fontSize: "var(--ot-text-label-size)",
+  fontWeight: 700,
+  color: "var(--ot-text-secondary)",
+  marginBottom: "4px",
+  display: "block",
+};
+
+function Alan({ name, label, type = "text", required }: { name: string; label: string; type?: string; required?: boolean }) {
+  return (
+    <div className="flex flex-col">
+      <label htmlFor={name} style={LBL_S}>{label}{required && <span style={{ color: "var(--ot-danger)", marginLeft: "2px" }}>*</span>}</label>
+      <input id={name} name={name} type={type} required={required} style={INP_S} className={type !== "email" ? "uppercase-input" : ""} />
+    </div>
+  );
+}
+
 export default function TedarikciEkleForm() {
   const [state, formAction, beklemede] = useActionState(tedarikciEkle, undefined);
   const formRef = useRef<HTMLFormElement>(null);
@@ -19,7 +47,15 @@ export default function TedarikciEkleForm() {
     return (
       <button
         onClick={() => setAcik(true)}
-        className="self-start rounded-xl bg-[var(--theme-accent-soft)] px-4 py-2 text-sm font-bold text-[var(--theme-text)]"
+        style={{
+          borderRadius: "var(--ot-radius-sm)",
+          background: "var(--ot-brand)",
+          color: "var(--ot-brand-text)",
+          padding: "8px 18px",
+          fontSize: "var(--ot-text-label-size)",
+          fontWeight: 800,
+        }}
+        className="self-start transition hover:opacity-90"
       >
         + Tedarikçi Ekle
       </button>
@@ -30,14 +66,23 @@ export default function TedarikciEkleForm() {
     <form
       ref={formRef}
       action={formAction}
-      className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-sm"
+      className="flex flex-col rounded-2xl p-4"
+      style={{
+        gap: "var(--ot-space-3)",
+        background: "var(--ot-surface-raised)",
+        border: "1px solid var(--ot-border-subtle)",
+        boxShadow: "var(--ot-shadow-sm)",
+      }}
     >
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-zinc-800">Yeni Tedarikçi</h2>
+        <p style={{ fontSize: "var(--ot-text-body-size)", fontWeight: 800, color: "var(--ot-text-primary)" }}>
+          Yeni Tedarikçi
+        </p>
         <button
           type="button"
           onClick={() => setAcik(false)}
-          className="text-xs text-zinc-400 hover:text-zinc-700"
+          style={{ fontSize: "var(--ot-text-label-size)", color: "var(--ot-text-muted)", background: "transparent", border: "none", cursor: "pointer" }}
+          className="hover:opacity-70"
         >
           İptal
         </button>
@@ -50,58 +95,39 @@ export default function TedarikciEkleForm() {
         <Alan name="address" label="Adres" />
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="note" className="text-xs font-semibold text-zinc-700">
-          Not
-        </label>
+      <div className="flex flex-col">
+        <label htmlFor="note" style={LBL_S}>Not</label>
         <textarea
           id="note"
           name="note"
           rows={2}
-          className="rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none uppercase-input"
+          style={{ ...INP_S, resize: "none" }}
+          className="uppercase-input"
           placeholder="İsteğe bağlı"
         />
       </div>
 
       {state?.hata && (
-        <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+        <p style={{ borderRadius: "var(--ot-radius-sm)", padding: "8px 12px", background: "var(--ot-danger-subtle)", color: "var(--ot-danger)", fontSize: "var(--ot-text-label-size)", fontWeight: 600 }}>
           {state.hata}
         </p>
       )}
 
       <button
         disabled={beklemede}
-        className="rounded-xl bg-[var(--theme-accent-soft)] px-4 py-2 text-sm font-black text-[var(--theme-text)] disabled:opacity-60"
+        style={{
+          borderRadius: "var(--ot-radius-sm)",
+          background: "var(--ot-brand)",
+          color: "var(--ot-brand-text)",
+          padding: "8px 0",
+          fontSize: "var(--ot-text-body-size)",
+          fontWeight: 900,
+          opacity: beklemede ? 0.6 : 1,
+        }}
+        className="w-full transition hover:opacity-90 disabled:cursor-not-allowed"
       >
         {beklemede ? "Kaydediliyor..." : "Kaydet"}
       </button>
     </form>
-  );
-}
-
-function Alan({
-  name,
-  label,
-  type = "text",
-  required,
-}: {
-  name: string;
-  label: string;
-  type?: string;
-  required?: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={name} className="text-xs font-semibold text-zinc-700">
-        {label}
-      </label>
-      <input
-        id={name}
-        name={name}
-        type={type}
-        required={required}
-        className={`rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none${type !== "email" ? " uppercase-input" : ""}`}
-      />
-    </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useTransition, useState, useEffect, useRef } from "react";
+import { useActionState, useTransition, useState, useEffect, useRef, useMemo } from "react";
 import {
   aracGuncelle,
   aracSil,
@@ -114,12 +114,15 @@ export default function AracDetayForm({
   );
 }
 
+type TedarikciOneri = { id: string; name: string };
+
 export function ParcaListesi({
   aracId,
   parcalar,
   fiyatGoster = true,
   silmeGoster = true,
   fiyatDuzenleGoster = false,
+  tedarikciler = [],
 }: {
   aracId: string;
   parcalar: Parca[];
@@ -129,6 +132,7 @@ export function ParcaListesi({
   silmeGoster?: boolean;
   /** true: fiyatlandırma aşamasında fiyat/iskonto düzenlenebilir */
   fiyatDuzenleGoster?: boolean;
+  tedarikciler?: TedarikciOneri[];
 }) {
   if (parcalar.length === 0) {
     return <p className="text-xs text-zinc-500">Henüz parça yok.</p>;
@@ -194,6 +198,7 @@ export function ParcaListesi({
               mevcutBuyPrice={parca.buyPrice ?? null}
               mevcutNereden={parca.supplierName ?? parca.brand ?? null}
               stoktan={!!parca.stockItemId}
+              tedarikciler={tedarikciler}
             />
           )}
         </li>
@@ -210,6 +215,7 @@ function ParcaFiyatDuzenle({
   mevcutBuyPrice,
   mevcutNereden,
   stoktan,
+  tedarikciler = [],
 }: {
   aracId: string;
   parcaId: string;
@@ -218,17 +224,27 @@ function ParcaFiyatDuzenle({
   mevcutBuyPrice: number | null;
   mevcutNereden: string | null;
   stoktan: boolean;
+  tedarikciler?: TedarikciOneri[];
 }) {
   const [fiyat, setFiyat] = useState(mevcutSellPrice != null ? String(mevcutSellPrice) : "");
   const [iskonto, setIskonto] = useState(mevcutDiscount != null ? String(mevcutDiscount) : "");
   const [alis, setAlis] = useState(mevcutBuyPrice != null ? String(mevcutBuyPrice) : "");
   const [nereden, setNereden] = useState(mevcutNereden ?? "");
+  const [seciliTedarikciId, setSeciliTedarikciId] = useState("");
+  const [neredenAcik, setNeredenAcik] = useState(false);
+  const neredenRef = useRef<HTMLInputElement>(null);
   const [durum, setDurum] = useState<"bos" | "kaydediliyor" | "kaydedildi" | "hata">("bos");
   const [hata, setHata] = useState("");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [, startTransition] = useTransition();
 
-  function kaydetDebounced(yeniFiyat: string, yeniIskonto: string, yeniAlis: string, yeniNereden: string) {
+  const neredenOneriler = useMemo(() => {
+    const q = nereden.toLowerCase().trim();
+    if (q.length < 2 || seciliTedarikciId) return [];
+    return tedarikciler.filter((t) => t.name.toLowerCase().includes(q)).slice(0, 8);
+  }, [nereden, tedarikciler, seciliTedarikciId]);
+
+  function kaydetDebounced(yeniFiyat: string, yeniIskonto: string, yeniAlis: string, yeniNereden: string, yeniSupplierId: string) {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       const fiyatSayi = yeniFiyat ? parseFloat(yeniFiyat.replace(",", ".")) : null;
@@ -241,6 +257,9 @@ function ParcaFiyatDuzenle({
         }
         if (alisSayi === null || isNaN(alisSayi) || alisSayi < 0) {
           setDurum("hata"); setHata("Alış fiyatı zorunlu."); return;
+        }
+        if (fiyatSayi < alisSayi) {
+          setDurum("hata"); setHata("Satış fiyatı alış fiyatından küçük olamaz."); return;
         }
         if (!yeniNereden.trim()) {
           setDurum("hata"); setHata("Nereden alındığı zorunlu."); return;
@@ -259,7 +278,8 @@ function ParcaFiyatDuzenle({
           stoktan ? null : fiyatSayi,
           iskontoSayi,
           stoktan ? null : alisSayi,
-          stoktan ? null : yeniNereden.trim()
+          stoktan ? null : yeniNereden.trim(),
+          stoktan ? undefined : (yeniSupplierId || null)
         );
         if (sonuc.hata) {
           setDurum("hata");
@@ -274,7 +294,6 @@ function ParcaFiyatDuzenle({
 
   const INP2 = "rounded-md px-2 py-1 text-sm outline-none";
   const INP2_W = "w-28 " + INP2;
-  const INP2_WL = "w-40 " + INP2;
   const inpStyle = { border: "1px solid var(--theme-border)", background: "var(--theme-surface)", color: "var(--theme-text)" };
   const inpRequired = { border: "1px solid #ef4444", background: "var(--theme-surface)", color: "var(--theme-text)" };
 
@@ -292,7 +311,7 @@ function ParcaFiyatDuzenle({
             </p>
             <input
               type="text" inputMode="decimal" value={fiyat}
-              onChange={(e) => { setFiyat(e.target.value); setDurum("bos"); kaydetDebounced(e.target.value, iskonto, alis, nereden); }}
+              onChange={(e) => { setFiyat(e.target.value); setDurum("bos"); kaydetDebounced(e.target.value, iskonto, alis, nereden, seciliTedarikciId); }}
               placeholder="zorunlu"
               className={INP2_W}
               style={!fiyat ? inpRequired : inpStyle}
@@ -304,23 +323,60 @@ function ParcaFiyatDuzenle({
             </p>
             <input
               type="text" inputMode="decimal" value={alis}
-              onChange={(e) => { setAlis(e.target.value); setDurum("bos"); kaydetDebounced(fiyat, iskonto, e.target.value, nereden); }}
+              onChange={(e) => { setAlis(e.target.value); setDurum("bos"); kaydetDebounced(fiyat, iskonto, e.target.value, nereden, seciliTedarikciId); }}
               placeholder="zorunlu"
               className={INP2_W}
               style={!alis ? inpRequired : inpStyle}
             />
           </div>
-          <div className="flex items-center gap-1.5">
+          {/* Nereden — tedarikçi autocomplete */}
+          <div className="flex items-center gap-1.5 relative">
             <p className="text-[11px] font-semibold shrink-0" style={{ color: "var(--theme-muted)" }}>
               Nereden *
             </p>
-            <input
-              type="text" value={nereden}
-              onChange={(e) => { setNereden(e.target.value); setDurum("bos"); kaydetDebounced(fiyat, iskonto, alis, e.target.value); }}
-              placeholder="tedarikçi / mağaza"
-              className={INP2_WL}
-              style={!nereden.trim() ? inpRequired : inpStyle}
-            />
+            <div className="relative">
+              <input
+                ref={neredenRef}
+                type="text"
+                value={nereden}
+                autoComplete="off"
+                onChange={(e) => {
+                  setNereden(e.target.value);
+                  setSeciliTedarikciId("");
+                  setDurum("bos");
+                  kaydetDebounced(fiyat, iskonto, alis, e.target.value, "");
+                  setNeredenAcik(true);
+                }}
+                onFocus={() => setNeredenAcik(true)}
+                onBlur={() => setTimeout(() => setNeredenAcik(false), 150)}
+                placeholder="tedarikçi / mağaza"
+                className="w-40 rounded-md px-2 py-1 text-sm outline-none"
+                style={!nereden.trim() ? inpRequired : inpStyle}
+              />
+              {neredenAcik && neredenOneriler.length > 0 && (
+                <div className="absolute left-0 z-30 mt-1 w-52 overflow-hidden rounded-xl shadow-lg" style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface)" }}>
+                  {neredenOneriler.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onMouseDown={() => {
+                        setNereden(t.name);
+                        setSeciliTedarikciId(t.id);
+                        setNeredenAcik(false);
+                        kaydetDebounced(fiyat, iskonto, alis, t.name, t.id);
+                      }}
+                      className="w-full px-3 py-1.5 text-left text-xs transition hover:opacity-80"
+                      style={{ borderBottom: "1px solid var(--theme-border)", color: "var(--theme-text)" }}
+                    >
+                      {t.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {seciliTedarikciId && (
+              <span className="text-[10px] font-semibold" style={{ color: "var(--theme-accent)" }}>✓ borç takibi</span>
+            )}
           </div>
         </>
       )}
@@ -332,7 +388,7 @@ function ParcaFiyatDuzenle({
         </p>
         <input
           type="text" inputMode="decimal" value={iskonto}
-          onChange={(e) => { setIskonto(e.target.value); setDurum("bos"); kaydetDebounced(fiyat, e.target.value, alis, nereden); }}
+          onChange={(e) => { setIskonto(e.target.value); setDurum("bos"); kaydetDebounced(fiyat, e.target.value, alis, nereden, seciliTedarikciId); }}
           placeholder="0"
           className={INP2_W}
           style={inpStyle}

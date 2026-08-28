@@ -8,7 +8,7 @@ import { ParcaListesi } from "./arac-detay-form";
 import UstaAracDetay from "./usta-arac-detay";
 import AdminFiyatlandirmaPanel from "./admin-fiyatlandirma-panel";
 import AdminOdemePanel, { type OdemeOzet } from "./admin-odeme-panel";
-import AdminAracDetayIstemci, { AdminBitirButonu } from "./admin-arac-detay-istemci";
+import AdminAracDetayIstemci, { AdminBitirButonu, AracNotAlani } from "./admin-arac-detay-istemci";
 
 export default async function AracDetayPage({
   params,
@@ -44,10 +44,23 @@ export default async function AracDetayPage({
         })
       : [];
 
+  // Usta görünümü için yalnızca parça ekleme dropdown'ında gereken alanlar
+  // buyPrice ticari hassas veri — usta görünümüne gönderilmez
+  const stoklarSelect = {
+    id: true,
+    name: true,
+    brand: true,
+    partNo: true,
+    supplierId: true,
+    sellPrice: true,
+    quantity: true,
+  } as const;
+
   const [stoklar, tedarikciler] = await Promise.all([
     prisma.stockItem.findMany({
       where: { businessId: session.businessId },
       orderBy: { name: "asc" },
+      select: stoklarSelect,
     }),
     prisma.supplier.findMany({
       where: { businessId: session.businessId },
@@ -59,10 +72,11 @@ export default async function AracDetayPage({
   // ── Usta görünümü ─────────────────────────────────────────────────
   if (session.role === "MECHANIC") {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-3">
+      <div className="mx-auto flex w-full max-w-2xl flex-col" style={{ gap: "var(--ot-space-3)" }}>
         <Link
           href="/panel"
-          className="text-xs font-semibold text-[var(--theme-accent)] hover:underline"
+          style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 700, color: "var(--ot-brand)" }}
+          className="hover:underline"
         >
           ← Geri dön
         </Link>
@@ -115,23 +129,25 @@ export default async function AracDetayPage({
   const parcaSatisi = arac.parts.reduce(
     (t, p) => t + Math.max(0, Number(p.sellPrice ?? 0) * p.quantity - Number(p.discount ?? 0)), 0
   );
-  const toplamFiyat =
-    Number(arac.price ?? 0) + Number(arac.labor ?? 0) + parcaSatisi;
+  // toplamFiyat: fiyatlandirmaOnayla ile aynı model — labor + parcaSatisi
+  // arac.price alanı tarihsel nedenle şemada var ama hesaptan çıkarıldı
+  const toplamFiyat = Number(arac.labor ?? 0) + parcaSatisi;
 
   // Bilgi bandındaki rozet
-  let asamaRozet = { label: "Beklemede", cls: "bg-zinc-100 text-zinc-600" };
+  let asamaRozet = { label: "Beklemede", cls: "" };
   if (asamaFiyatlandirma)
-    asamaRozet = { label: "Fiyatlandırma bekliyor", cls: "bg-amber-100 text-amber-800" };
+    asamaRozet = { label: "Fiyatlandırma bekliyor", cls: "warning" };
   else if (asamaOdeme)
-    asamaRozet = { label: "Ödeme bekliyor", cls: "bg-emerald-100 text-emerald-800" };
+    asamaRozet = { label: "Ödeme bekliyor", cls: "brand" };
   else if (asamaTamamlandi)
-    asamaRozet = { label: "✓ Tamamlandı", cls: "bg-blue-100 text-blue-800" };
+    asamaRozet = { label: "✓ Tamamlandı", cls: "success" };
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <Link
         href="/panel/araclar"
-        className="text-xs font-semibold text-[var(--theme-accent)] hover:underline"
+        style={{ fontSize: "var(--ot-text-label-size)", fontWeight: 700, color: "var(--ot-brand)" }}
+      className="hover:underline"
       >
         ← Tüm Araçlar
       </Link>
@@ -173,18 +189,20 @@ export default async function AracDetayPage({
         tedarikciler={tedarikciler}
         asamaRozet={asamaRozet}
         gizle={asamaOdeme || asamaTamamlandi}
-        notGizle={asamaFiyatlandirma || asamaOdeme || asamaTamamlandi}
         duzenleGizle={false}
       />
 
       {/* ── Fiyatlandırma paneli ──────────────────────────────────────── */}
       {asamaFiyatlandirma && (
-        <AdminFiyatlandirmaPanel
-          aracId={arac.id}
-          parcaMaliyeti={parcaMaliyeti}
-          parcaSatisi={parcaSatisi}
-          parcaSayisi={arac.parts.length}
-        />
+        <>
+          <AracNotAlani aracId={arac.id} note={arac.note ?? null} vurgu />
+          <AdminFiyatlandirmaPanel
+            aracId={arac.id}
+            parcaMaliyeti={parcaMaliyeti}
+            parcaSatisi={parcaSatisi}
+            parcaSayisi={arac.parts.length}
+          />
+        </>
       )}
 
       {/* ── Ödeme paneli ─────────────────────────────────────────────── */}
@@ -193,7 +211,7 @@ export default async function AracDetayPage({
           aracId={arac.id}
           toplamFiyat={toplamFiyat}
           tamamlandi={asamaTamamlandi}
-          paidAmount={Number(arac.paidAmount ?? 0) || toplamFiyat}
+          paidAmount={Number(arac.paidAmount ?? 0)}
           discount={Number(arac.discount ?? 0)}
           collectedAmount={arac.collectedAmount != null ? Number(arac.collectedAmount) : null}
           paidAt={arac.paidAt?.toISOString() ?? null}
@@ -217,16 +235,27 @@ export default async function AracDetayPage({
               discount: p.discount == null ? null : Number(p.discount),
             })),
           } satisfies OdemeOzet}
+          tedarikciler={tedarikciler}
         />
       )}
 
       {/* ── Parçalar listesi — ödeme/tamamlandı aşamasında gizli ────── */}
       {!asamaOdeme && !asamaTamamlandi && (
-        <div className="rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="mb-3 text-sm font-bold text-zinc-800">
+        <div
+          className="rounded-2xl p-4"
+          style={{
+            border: "1px solid var(--ot-border-subtle)",
+            background: "var(--ot-surface-raised)",
+            boxShadow: "var(--ot-shadow-sm)",
+          }}
+        >
+          <h2
+            className="mb-3"
+            style={{ fontSize: "var(--ot-text-body-size)", fontWeight: 700, color: "var(--ot-text-primary)" }}
+          >
             Kullanılan Parçalar{" "}
             {arac.parts.length > 0 && (
-              <span className="ml-1 font-normal text-zinc-400">
+              <span style={{ fontWeight: 400, color: "var(--ot-text-muted)" }}>
                 ({arac.parts.length})
               </span>
             )}
@@ -251,13 +280,17 @@ export default async function AracDetayPage({
             fiyatGoster={true}
             silmeGoster={!asamaFiyatlandirma}
             fiyatDuzenleGoster={asamaFiyatlandirma}
+            tedarikciler={tedarikciler}
           />
         </div>
       )}
 
-      {/* ── BİTİR butonu — en altta, sadece bitirilmemişse ────── */}
+      {/* ── BİTİR butonu — en altta, sadece bitirilmemişse; not alanı hemen önünde ── */}
       {!asamaOdeme && !asamaTamamlandi && !arac.finishedAt && (
-        <AdminBitirButonu aracId={arac.id} />
+        <>
+          <AracNotAlani aracId={arac.id} note={arac.note ?? null} />
+          <AdminBitirButonu aracId={arac.id} />
+        </>
       )}
     </div>
   );

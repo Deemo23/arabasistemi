@@ -6,7 +6,6 @@ import { formatPara } from "@/lib/para-format";
 import Button from "@/components/ui/Button";
 
 type Kalem = { id: number; description: string; amount: string };
-let kalemSayac = 1;
 
 const INP: React.CSSProperties = {
   borderRadius: "var(--ot-radius-sm)",
@@ -34,17 +33,18 @@ const LABEL: React.CSSProperties = {
 
 export default function FaturaForm() {
   const [state, formAction, beklemede] = useActionState(faturaEkle, undefined);
+  const kalemSayacRef = useRef(1);
   const [kalemler, setKalemler] = useState<Kalem[]>([{ id: 0, description: "", amount: "" }]);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state?.basarili) {
       formRef.current?.reset();
-      setKalemler([{ id: kalemSayac++, description: "", amount: "" }]);
+      setKalemler([{ id: kalemSayacRef.current++, description: "", amount: "" }]);
     }
   }, [state?.basarili]);
 
-  const kalemEkle = () => setKalemler((k) => [...k, { id: kalemSayac++, description: "", amount: "" }]);
+  const kalemEkle = () => setKalemler((k) => [...k, { id: kalemSayacRef.current++, description: "", amount: "" }]);
   const kalemSil = (id: number) => setKalemler((k) => k.filter((item) => item.id !== id));
   const kalemGuncelle = (id: number, alan: "description" | "amount", deger: string) =>
     setKalemler((k) => k.map((item) => (item.id === id ? { ...item, [alan]: deger } : item)));

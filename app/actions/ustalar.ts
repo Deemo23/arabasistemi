@@ -96,6 +96,10 @@ export async function ustaSil(ustaId: string) {
     select: { name: true, email: true },
   });
 
+  if (!usta) {
+    throw new Error("Usta bulunamadı.");
+  }
+
   try {
     await prisma.user.delete({
       where: {

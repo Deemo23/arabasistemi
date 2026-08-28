@@ -71,12 +71,12 @@ export async function girisYap(
   const anahtar = girisRateLimitAnahtari(ip, email);
 
   if (await girisKilitliMi(anahtar)) {
-    void basarisizGirisGuvenlikLogu({
+    await basarisizGirisGuvenlikLogu({
       email,
       ip,
       action: "GIRIS_KILITLI",
       neden: "Hesap veya IP geçici olarak kilitli",
-    });
+    }).catch((e) => console.error("[auth] GIRIS_KILITLI log hatası:", e));
     return { hata: HATA_GIRIS };
   }
 
@@ -93,7 +93,7 @@ export async function girisYap(
   if (!kullanici || !sifreDogruMu) {
     await basarisizGirisKaydet(anahtar);
     if (kullanici) {
-      void guvenlikLogKaydet({
+      guvenlikLogKaydet({
         businessId: kullanici.businessId,
         userId: kullanici.id,
         userName: kullanici.name,
@@ -101,6 +101,13 @@ export async function girisYap(
         entityId: kullanici.id,
         entityName: kullanici.email,
         detail: `IP: ${ip} · Yanlış şifre`,
+      }).catch((e) => console.error("[auth] GIRIS_BASARISIZ log hatası:", e));
+    } else {
+      // Bilinmeyen email — businessId olmadan DB'ye yazılamaz; konsola kayıt
+      console.warn(`[giris-koruma ${new Date().toISOString()}] Bilinmeyen email ile giriş denemesi`, {
+        email,
+        ip,
+        neden: "Kullanıcı bulunamadı",
       });
     }
     return { hata: HATA_GIRIS };
@@ -184,6 +191,16 @@ export async function sifreDegistir(
     role: guncellenen.role,
     businessId: guncellenen.businessId,
     tokenVersion: guncellenen.tokenVersion,
+  });
+
+  void guvenlikLogKaydet({
+    businessId: guncellenen.businessId,
+    userId: guncellenen.id,
+    userName: guncellenen.name,
+    action: "SIFRE_DEGISTIRILDI",
+    entityId: guncellenen.id,
+    entityName: guncellenen.name,
+    detail: "Kullanıcı kendi şifresini değiştirdi",
   });
 
   return { basarili: true };

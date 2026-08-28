@@ -137,9 +137,15 @@ export default function ParcaEkleForm({
       const fd = new FormData();
       fd.append("file", file);
       const res = await fetch("/api/upload", { method: "POST", body: fd });
+      if (!res.ok) {
+        console.error("[fotoSec] Upload başarısız:", res.status, res.statusText);
+        setFotoUrl("");
+        return;
+      }
       const data = await res.json();
       setFotoUrl(guvenliParcaFotoUrl(data.url) ?? "");
-    } catch {
+    } catch (err) {
+      console.error("[fotoSec] Beklenmedik hata:", err);
       setFotoUrl("");
     } finally {
       setFotoYukleniyor(false);

@@ -12,24 +12,41 @@ type PanelShellProps = {
   dusukStokSayisi?: number;
 };
 
-// İkon haritası — her href için SVG path veya emoji
-const MENU_IKONLAR: Record<string, string> = {
-  "/panel":                      "🏠",
-  "/panel/araclar":              "🚗",
-  "/panel/araclar/yeni":         "➕",
-  "/panel/tamamlanan-araclar":   "✅",
-  "/panel/stok":                 "📦",
-  "/panel/stok-alim":            "🛒",
-  "/panel/stok-disi-parcalar":   "🔩",
-  "/panel/uyarilar":             "⚠️",
-  "/panel/ciro":                 "💰",
-  "/panel/faturalar":            "🧾",
-  "/panel/kasa-musteri":         "💵",
-  "/panel/ustalar":              "👷",
-  "/panel/tedarikciler":         "🏭",
-  "/panel/gecmis":               "📋",
-  "/panel/guvenlik-loglari":     "🔐",
-  "/panel/sifre":                "🔑",
+// ── SVG İkon bileşenleri (16×16, stroke tabanlı) ─────────────────
+const IkonEv        = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+const IkonArac      = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 17H3a2 2 0 01-2-2V9a2 2 0 012-2h1l3-4h10l3 4h1a2 2 0 012 2v6a2 2 0 01-2 2h-2"/><circle cx="7.5" cy="17" r="2.5"/><circle cx="16.5" cy="17" r="2.5"/></svg>;
+const IkonAracEkle  = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>;
+const IkonTamamlanan= () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
+const IkonStok      = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10"/></svg>;
+const IkonStokAlim  = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>;
+const IkonDisiParca = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 19.07l-1.41-1.41M4.93 4.93l1.41 1.41M19.07 19.07l-1.41-1.41M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>;
+const IkonUyari     = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>;
+const IkonCiro      = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>;
+const IkonFatura    = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>;
+const IkonKasa      = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>;
+const IkonUstalar   = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>;
+const IkonTedarikci = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="17"/><line x1="9.5" y1="14.5" x2="14.5" y2="14.5"/></svg>;
+const IkonGecmis    = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>;
+const IkonGuvenlik  = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
+const IkonSifre     = () => <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>;
+
+const MENU_IKONLAR: Record<string, React.ReactNode> = {
+  "/panel":                    <IkonEv />,
+  "/panel/araclar":            <IkonArac />,
+  "/panel/araclar/yeni":       <IkonAracEkle />,
+  "/panel/tamamlanan-araclar": <IkonTamamlanan />,
+  "/panel/stok":               <IkonStok />,
+  "/panel/stok-alim":          <IkonStokAlim />,
+  "/panel/stok-disi-parcalar": <IkonDisiParca />,
+  "/panel/uyarilar":           <IkonUyari />,
+  "/panel/ciro":               <IkonCiro />,
+  "/panel/faturalar":          <IkonFatura />,
+  "/panel/kasa-musteri":       <IkonKasa />,
+  "/panel/ustalar":            <IkonUstalar />,
+  "/panel/tedarikciler":       <IkonTedarikci />,
+  "/panel/gecmis":             <IkonGecmis />,
+  "/panel/guvenlik-loglari":   <IkonGuvenlik />,
+  "/panel/sifre":              <IkonSifre />,
 };
 
 export default function PanelShell({
@@ -54,9 +71,14 @@ export default function PanelShell({
           borderRight: "1px solid var(--theme-border)",
         }}
       >
-        {/* Logo — sticky */}
-        <div className="sticky top-0 z-10 px-3 pt-5 pb-3"
-          style={{ background: "var(--theme-sidebar)", borderBottom: "1px solid var(--theme-border)" }}>
+        {/* Logo — sticky, alt ayraçlı */}
+        <div
+          className="sticky top-0 z-10 px-3 pt-4 pb-3"
+          style={{
+            background: "var(--theme-sidebar)",
+            borderBottom: "1px solid var(--theme-border)",
+          }}
+        >
           <Link href="/panel" className="flex items-center gap-2.5">
             <span
               className="flex h-7 w-7 items-center justify-center rounded-xl text-xs font-black"
@@ -71,7 +93,7 @@ export default function PanelShell({
         </div>
 
         {/* Scrollable nav */}
-        <nav className="flex flex-col gap-1 overflow-y-auto px-3 py-4" style={{ scrollbarWidth: "none" }}>
+        <nav className="flex flex-col overflow-y-auto px-2 py-3" style={{ scrollbarWidth: "none", gap: "var(--ot-space-1)" }}>
           {isYonetici ? (
             <>
               <MenuGroup title="Genel">
@@ -236,12 +258,12 @@ function MenuGroup({ title, children }: { title: string; children: React.ReactNo
   return (
     <div>
       <p
-        className="mb-1.5 px-2 text-[10px] font-black uppercase tracking-[0.12em]"
-        style={{ color: "var(--theme-text)", opacity: 0.45 }}
+        className="mb-1 px-2 text-[10px] font-black uppercase tracking-[0.12em]"
+        style={{ color: "var(--theme-text)", opacity: 0.55 }}
       >
         {title}
       </p>
-      <div className="flex flex-col gap-0.5">{children}</div>
+      <div className="flex flex-col" style={{ gap: "1px" }}>{children}</div>
     </div>
   );
 }
@@ -274,37 +296,42 @@ function MenuLink({
   return (
     <Link
       href={href}
-      className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-bold transition-all"
+      className="group flex items-center gap-2 rounded-md px-2 py-1.5 text-xs font-semibold transition-all"
       style={
         aktif
           ? {
-              background: "var(--theme-accent-soft)",
-              color: "var(--theme-accent)",
-              borderLeft: "3px solid var(--theme-accent)",
-              paddingLeft: "calc(0.625rem - 3px)",
+              background: "color-mix(in srgb, var(--theme-accent) 12%, transparent)",
+              color: "var(--theme-text)",
+              borderLeft: "2px solid var(--theme-accent)",
+              paddingLeft: "calc(0.5rem - 2px)",
             }
           : {
               color: "var(--theme-text)",
-              borderLeft: "3px solid transparent",
-              paddingLeft: "calc(0.625rem - 3px)",
-              opacity: 0.85,
+              borderLeft: "2px solid transparent",
+              paddingLeft: "calc(0.5rem - 2px)",
+              opacity: 0.7,
             }
       }
       onMouseEnter={(e) => {
         if (!aktif) {
-          (e.currentTarget as HTMLElement).style.opacity = "1";
-          (e.currentTarget as HTMLElement).style.background = "var(--theme-surface-soft)";
+          const el = e.currentTarget as HTMLElement;
+          el.style.opacity = "1";
+          el.style.background = "color-mix(in srgb, var(--theme-text) 6%, transparent)";
         }
       }}
       onMouseLeave={(e) => {
         if (!aktif) {
-          (e.currentTarget as HTMLElement).style.opacity = "0.85";
-          (e.currentTarget as HTMLElement).style.background = "transparent";
+          const el = e.currentTarget as HTMLElement;
+          el.style.opacity = "0.7";
+          el.style.background = "transparent";
         }
       }}
     >
       {ikon && (
-        <span className="text-[13px] leading-none shrink-0" style={{ opacity: aktif ? 1 : 0.6 }}>
+        <span
+          className="shrink-0 flex items-center"
+          style={{ color: aktif ? "var(--theme-accent)" : "currentColor", opacity: aktif ? 1 : 0.65 }}
+        >
           {ikon}
         </span>
       )}

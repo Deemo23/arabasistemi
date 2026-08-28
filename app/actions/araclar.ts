@@ -28,6 +28,23 @@ export type AracEkleFormState =
     }
   | undefined;
 
+export type PlateSorguSonucu = {
+  brand: string;
+  model: string;
+  customerName: string;
+  customerPhone: string | null;
+} | null;
+
+export async function plateSorgula(plate: string): Promise<PlateSorguSonucu> {
+  const session = await verifySession();
+  if (!plate.trim()) return null;
+  return prisma.vehicle.findFirst({
+    where: { plate: plate.toUpperCase().trim(), businessId: session.businessId },
+    orderBy: { createdAt: "desc" },
+    select: { brand: true, model: true, customerName: true, customerPhone: true },
+  });
+}
+
 export async function aracEkle(
   _state: AracEkleFormState,
   formData: FormData
@@ -109,25 +126,36 @@ export async function aracEkle(
 async function aracVeYetkiKontrol(aracId: string) {
   const session = await verifySession();
 
-  const arac = await prisma.vehicle.findUnique({ where: { id: aracId } });
+  // businessId DB seviyesinde filtre — farklı işletme araçlarına IDOR koruması
+  const arac = await prisma.vehicle.findFirst({
+    where: {
+      id: aracId,
+      businessId: session.businessId,
+    },
+  });
 
-  if (
-    !arac ||
-    arac.businessId !== session.businessId ||
-    (session.role !== "ADMIN" && arac.createdById !== session.userId)
-  ) {
+  if (!arac) {
     await guvenlikLogKaydet({
       businessId: session.businessId,
       userId: session.userId,
       userName: session.name,
       action: "YETKI_REDDI",
       entityId: aracId,
-      entityName: arac?.plate ?? "bilinmeyen-arac",
-      detail: !arac
-        ? "Araç bulunamadı veya erişim reddedildi"
-        : arac.businessId !== session.businessId
-          ? "Farklı işletmeye ait araca erişim denemesi"
-          : "Usta, kendisine ait olmayan araca erişim denemesi",
+      entityName: "bilinmeyen-arac",
+      detail: "Araç bulunamadı veya farklı işletmeye ait araca erişim denemesi",
+    });
+    throw new Error("Bu araca erişim yetkiniz yok.");
+  }
+
+  if (session.role !== "ADMIN" && arac.createdById !== session.userId) {
+    await guvenlikLogKaydet({
+      businessId: session.businessId,
+      userId: session.userId,
+      userName: session.name,
+      action: "YETKI_REDDI",
+      entityId: aracId,
+      entityName: arac.plate,
+      detail: "Usta, kendisine ait olmayan araca erişim denemesi",
     });
     throw new Error("Bu araca erişim yetkiniz yok.");
   }
@@ -249,18 +277,19 @@ export async function aracGuncelle(
 
   const { plate, brand, model, customerName, customerPhone, note, mileage, status, price, labor } =
     dogrulanmis.data;
-  const createdById =
-    session.role === "ADMIN"
-      ? await adminIcinUstaIdBul(
-          session.businessId,
-          dogrulanmis.data.mechanicId
-        ).catch((hata) => {
-          return hata instanceof Error ? undefined : undefined;
-        })
-      : undefined;
-
-  if (session.role === "ADMIN" && !createdById) {
-    return { hata: "Aracı bağlamak için bir usta seçin." };
+  let createdById: string | undefined = undefined;
+  if (session.role === "ADMIN") {
+    try {
+      createdById = await adminIcinUstaIdBul(
+        session.businessId,
+        dogrulanmis.data.mechanicId
+      );
+    } catch (hata) {
+      console.error("[aracGuncelle] adminIcinUstaIdBul hatası:", hata);
+    }
+    if (!createdById) {
+      return { hata: "Aracı bağlamak için bir usta seçin." };
+    }
   }
 
   const gecerliStatus = status ?? arac.status;
@@ -343,10 +372,14 @@ export async function fiyatlandirmaOnayla(
   _state: AracGuncelleFormState,
   formData: FormData
 ): Promise<AracGuncelleFormState> {
-  const { session } = await aracVeYetkiKontrol(aracId);
+  const { session, arac } = await aracVeYetkiKontrol(aracId);
 
   if (session.role !== "ADMIN") {
     return { hata: "Yalnızca yönetici fiyatlandırma yapabilir." };
+  }
+
+  if (!arac.finishedAt) {
+    return { hata: "Araç henüz tamamlanmadı; fiyatlandırma yapılamaz." };
   }
 
   const priceHam = String(formData.get("price") ?? "").trim().replace(",", ".");
@@ -449,19 +482,40 @@ export async function odemeKaydet(
   const netTutar = Math.max(0, alınacakTutar - discountSayi);
   const odenenSayi = parseFloat(collectedHam);
 
-  // Tam ödeme alındıysa CLOSED yap, yoksa ödeme sekmesinde kalmaya devam et
-  const tamOdendi = alınacakTutar > 0 && odenenSayi >= netTutar;
+  // Kümülatif tahsilat: önceki değere yeni ödemeyi ekle
+  const oncekiTahsilat = Number(aracMevcut?.collectedAmount ?? 0);
+  const yeniTahsilat = oncekiTahsilat + odenenSayi;
+
+  // Tam ödeme: kümülatif tahsilat net tutarı karşılıyorsa CLOSED yap
+  const tamOdendi = alınacakTutar > 0 && yeniTahsilat >= netTutar;
+
+  const posTedarikciId = String(formData.get("posTedarikciId") ?? "").trim() || null;
 
   await prisma.vehicle.update({
     where: { id: aracId },
     data: {
       discount: discountHam ? discountHam : (aracMevcut?.discount ?? null),
-      collectedAmount: collectedHam,
+      collectedAmount: String(yeniTahsilat),
       paymentMethod: paymentMethodHam as "NAKIT" | "HAVALE" | "KREDI_KARTI" | "FATURA" | "ACIK_HESAP",
       paymentDetail: paymentDetailHam || null,
       ...(tamOdendi ? { paidAt: new Date(), status: "CLOSED" as const } : {}),
     },
   });
+
+  // Kredi kartı + tam ödeme + POS tedarikçi seçilmişse borç düş
+  if (paymentMethodHam === "KREDI_KARTI" && tamOdendi && posTedarikciId) {
+    await prisma.supplierPayment.create({
+      data: {
+        supplierId: posTedarikciId,
+        businessId: session.businessId,
+        amount: odenenSayi,
+        type: "POS",
+        vehicleId: aracId,
+        note: `Araç ödemesi POS — ${aracMevcut?.plate ?? ""} ${aracMevcut?.customerName ?? ""}`,
+      },
+    });
+    revalidatePath("/panel/tedarikciler");
+  }
 
   await logKaydet({
     businessId: session.businessId,
@@ -471,7 +525,7 @@ export async function odemeKaydet(
     entity: "Vehicle",
     entityId: aracId,
     entityName: aracMevcut?.plate,
-    detail: `Ödenen: ${collectedHam} TL / Net: ${netTutar} TL${discountHam ? ` · İskonto: ${discountHam} TL` : ""} · ${tamOdendi ? "Tam ödendi" : "Kısmi ödeme"} · ${aracMevcut?.brand ?? ""} ${aracMevcut?.model ?? ""} · ${aracMevcut?.customerName ?? ""}`,
+    detail: `Bu taksit: ${collectedHam} TL · Toplam tahsilat: ${yeniTahsilat} TL / Net: ${netTutar} TL${discountHam ? ` · İskonto: ${discountHam} TL` : ""} · ${tamOdendi ? "Tam ödendi" : "Kısmi ödeme"} · ${aracMevcut?.brand ?? ""} ${aracMevcut?.model ?? ""} · ${aracMevcut?.customerName ?? ""}`,
   });
 
   revalidatePath(`/panel/araclar/${aracId}`);
@@ -546,7 +600,13 @@ export async function parcaEkle(
   _state: ParcaEkleFormState,
   formData: FormData
 ): Promise<ParcaEkleFormState> {
-  const { session } = await aracVeYetkiKontrol(aracId);
+  const { session, arac } = await aracVeYetkiKontrol(aracId);
+
+  // Fiyatlandırma veya ödeme aşamasında parça eklenemez
+  if (arac.pricedAt != null) {
+    return { hata: "Fiyatlandırılmış araca parça eklenemez." };
+  }
+
   const stockItemId = String(formData.get("stockItemId") ?? "").trim();
   const stoktanDus = formData.get("stoktanDus") === "on";
   const photoUrlHam = String(formData.get("photoUrl") ?? "").trim();
@@ -609,28 +669,32 @@ export async function parcaEkle(
 
     if (stoktanDus) {
       if (stok.partNo) {
-        const enStoklu = await prisma.stockItem.findFirst({
-          where: {
-            businessId: session.businessId,
-            partNo: stok.partNo,
-            quantity: { gte: adet },
-          },
-          orderBy: { quantity: "desc" },
-        });
-        if (!enStoklu)
+        // Önce seçilen satırda yeterli stok var mı kontrol et
+        const secilenYeterli = stok.quantity >= adet;
+        const hedefStok = secilenYeterli
+          ? stok
+          : await prisma.stockItem.findFirst({
+              where: {
+                businessId: session.businessId,
+                partNo: stok.partNo,
+                quantity: { gte: adet },
+              },
+              orderBy: { quantity: "desc" },
+            });
+        if (!hedefStok)
           return { hata: "Bu parça numarası için yeterli stok yok." };
         try {
           await prisma.$transaction(async (tx) => {
             await stokSatirindanDus(tx, {
-              id: enStoklu.id,
+              id: hedefStok.id,
               businessId: session.businessId,
               adet,
             });
             await tx.part.create({
               data: {
                 ...ortakData,
-                supplierId: gecerliSupplierId ?? enStoklu.supplierId ?? undefined,
-                stockItemId: enStoklu.id,
+                supplierId: gecerliSupplierId ?? hedefStok.supplierId ?? undefined,
+                stockItemId: hedefStok.id,
                 vehicleId: aracId,
               },
             });
@@ -781,7 +845,8 @@ export async function parcaFiyatGuncelle(
   sellPrice: number | null,
   discount?: number | null,
   buyPrice?: number | null,
-  nereden?: string | null
+  nereden?: string | null,
+  supplierId?: string | null
 ): Promise<{ hata?: string }> {
   const { session } = await aracVeYetkiKontrol(aracId);
 
@@ -809,11 +874,13 @@ export async function parcaFiyatGuncelle(
     return { hata: "Stoktan gelen parçanın satış fiyatı değiştirilemez." };
   }
 
-  const updateData: { sellPrice?: number; discount?: number; buyPrice?: number; brand?: string } = {};
+  const updateData: { sellPrice?: number; discount?: number | null; buyPrice?: number; brand?: string; supplierId?: string | null } = {};
   if (sellPrice !== null && !parca.stockItemId) updateData.sellPrice = sellPrice;
-  if (discount !== undefined && discount !== null) updateData.discount = Number(discount);
+  // discount=0 gönderilerek iskonto sıfırlanabilir; null gönderilirse DB'deki değer null'a set edilir
+  if (discount !== undefined) updateData.discount = discount !== null ? Number(discount) : null;
   if (!parca.stockItemId && buyPrice !== undefined && buyPrice !== null) updateData.buyPrice = buyPrice;
   if (!parca.stockItemId && nereden !== undefined && nereden !== null && nereden.trim()) updateData.brand = nereden.trim();
+  if (!parca.stockItemId && supplierId !== undefined) updateData.supplierId = supplierId || null;
 
   await prisma.part.update({
     where: { id: parcaId },
@@ -840,7 +907,12 @@ export async function parcaFiyatGuncelle(
 }
 
 export async function parcaSil(aracId: string, parcaId: string) {
-  const { session } = await aracVeYetkiKontrol(aracId);
+  const { session, arac } = await aracVeYetkiKontrol(aracId);
+
+  // Fiyatlandırılmış veya ödenmiş araçtan parça silinemez
+  if (arac.pricedAt != null) {
+    throw new Error("Fiyatlandırılmış araçtan parça silinemez.");
+  }
 
   const parca = await prisma.part.findFirst({
     where: { id: parcaId, vehicleId: aracId },
@@ -878,6 +950,11 @@ export async function parcaSil(aracId: string, parcaId: string) {
 
 export async function aracSil(aracId: string) {
   const { session, arac } = await aracVeYetkiKontrol(aracId);
+
+  // MECHANIC fiyatlandırılmış veya ödenmiş aracı silemez
+  if (session.role !== "ADMIN" && (arac.pricedAt != null || arac.paidAt != null)) {
+    throw new Error("Fiyatlandırılmış veya tamamlanmış araçlar silinemez.");
+  }
 
   await logKaydet({
     businessId: session.businessId,
@@ -988,6 +1065,8 @@ export async function araciBeklemeyeAl(aracId: string) {
       labor: null,
       price: null,
       finishedAt: null,
+      discount: null,
+      collectedAmount: null,
       status: "OPEN",
     },
   });

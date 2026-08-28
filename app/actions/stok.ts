@@ -166,7 +166,8 @@ export async function stokAlimiKaydet(
   let stockItemId: string;
 
   if (existingStockId) {
-    // Belirli bir stok satırı seçildi — doğrudan güncelle
+    // Belirli bir stok satırı seçildi — yalnızca fiyat/miktar/tedarikçi güncellenir
+    // name, brand, partNo mevcut değerleri korunur (kimlik bozulmasını önler)
     const mevcut = await prisma.stockItem.findFirst({
       where: { id: existingStockId, businessId: session.businessId },
     });
@@ -175,15 +176,14 @@ export async function stokAlimiKaydet(
     await prisma.stockItem.update({
       where: { id: mevcut.id },
       data: {
-        name,
-        brand: brand || mevcut.brand || null,
-        partNo: partNo || mevcut.partNo || null,
         buyPrice,
         sellPrice,
         quantity: { increment: quantity },
-        supplier: tedarikciAdi || mevcut.supplier,
-        supplierId: gecerliSupplierId || mevcut.supplierId,
-        note: note || mevcut.note,
+        // null gelirse mevcut değeri koru; null yerine açık silme istenmiyorsa bu davranış kasıtlı
+        supplier: tedarikciAdi !== null ? tedarikciAdi : mevcut.supplier,
+        supplierId: gecerliSupplierId !== undefined ? gecerliSupplierId : mevcut.supplierId,
+        note: note !== undefined ? (note || null) : mevcut.note,
+        // name, brand, partNo: kasıtlı olarak mevcut değerlerde bırakılır
       },
     });
     stockItemId = mevcut.id;
@@ -290,22 +290,28 @@ export async function stokGuncelle(
 
   const mevcut = await prisma.stockItem.findFirst({
     where: { id: stokId, businessId: session.businessId },
-    select: { id: true, name: true },
+    select: { id: true, name: true, quantity: true },
   });
   if (!mevcut) return { hata: "Stok kaydı bulunamadı." };
 
-  const { supplierId, note, brand, partNo, ...data } = dogrulanmis.data;
+  // quantity'yi spread'den ayır — envanter düzeltmesi olduğu için kasıtlı set edilir
+  // ama diğer alanlardan bağımsız güncellenmeli (race condition riskini minimize eder)
+  const { supplierId, note, brand, partNo, quantity, ...kalanData } = dogrulanmis.data;
   const { tedarikciAdi, gecerliSupplierId } = await tedarikciCoz(session.businessId, supplierId);
 
+  const quantityDegisti = quantity !== mevcut.quantity;
+
   await prisma.stockItem.update({
-    where: { id: stokId },
+    where: { id: stokId, businessId: session.businessId },
     data: {
-      ...data,
+      ...kalanData,
       brand: brand || null,
       partNo: partNo || null,
       supplier: tedarikciAdi,
       supplierId: gecerliSupplierId,
       note: note || null,
+      // Quantity yalnızca değiştiyse güncellenir; aynıysa dokunulmaz
+      ...(quantityDegisti ? { quantity } : {}),
     },
   });
 
@@ -317,7 +323,12 @@ export async function stokGuncelle(
     entity: "StockItem",
     entityId: stokId,
     entityName: mevcut.name,
-    detail: `Marka: ${brand || "—"}, No: ${partNo || "—"}, Tedarikçi: ${tedarikciAdi || "—"}`,
+    detail: [
+      `Marka: ${brand || "—"}`,
+      `No: ${partNo || "—"}`,
+      `Tedarikçi: ${tedarikciAdi || "—"}`,
+      quantityDegisti ? `Adet düzeltme: ${mevcut.quantity} → ${quantity}` : null,
+    ].filter(Boolean).join(", "),
   });
 
   revalidatePath("/panel/stok");
@@ -336,6 +347,10 @@ export async function stokSil(stokId: string) {
     where: { id: stokId, businessId: session.businessId },
     select: { name: true },
   });
+
+  if (!stok) {
+    throw new Error("Stok kalemi bulunamadı.");
+  }
 
   await prisma.stockItem.delete({
     where: { id: stokId, businessId: session.businessId },

@@ -124,7 +124,7 @@ export default async function YoneticiAnaSayfa() {
             style={{ display: "flex", flexDirection: "column", gap: "var(--ot-space-1)", padding: "var(--ot-space-4)", borderRight: `1px solid ${B}` }}>
             <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>Gider</p>
             <MoneyValue amount={toplamGider} semantics={toplamGider > 0 ? "expense" : "neutral"} size="lg" bold dimZero />
-            <p style={{ fontSize: "var(--ot-text-caption-size)", color: M }}>faturalar toplamı</p>
+            <p style={{ fontSize: "var(--ot-text-caption-size)", color: M }}>fatura + stok dışı parça</p>
           </Link>
 
           <Link href="/panel/ciro" className="yap-hover-dim"
@@ -133,9 +133,7 @@ export default async function YoneticiAnaSayfa() {
               background: netKar > 0 ? "color-mix(in srgb, var(--ot-brand) 5%, transparent)" : netKar < 0 ? "color-mix(in srgb, var(--ot-danger) 5%, transparent)" : S,
             }}>
             <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: M }}>Net Kâr</p>
-            <p style={{ fontWeight: 900, lineHeight: 1, fontSize: "clamp(1.6rem,3.5vw,2.1rem)", letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", color: netKar > 0 ? "var(--ot-brand)" : netKar < 0 ? "var(--ot-danger)" : M }}>
-              <MoneyValue amount={netKar} semantics={netKar > 0 ? "brand" : netKar < 0 ? "expense" : "neutral"} size="lg" bold />
-            </p>
+            <MoneyValue amount={netKar} semantics={netKar > 0 ? "brand" : netKar < 0 ? "expense" : "neutral"} size="lg" bold />
             <p style={{ fontSize: "var(--ot-text-caption-size)", color: M }}>brüt − gider</p>
           </Link>
         </div>
@@ -215,7 +213,7 @@ export default async function YoneticiAnaSayfa() {
               }}>
               <div>
                 <p style={{ fontSize: "var(--ot-text-caption-size)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "var(--ot-text-label-spacing)", color: dusukStokSayisi > 0 ? "var(--ot-danger)" : M }}>
-                  Düşük Stok {dusukStokSayisi > 0 ? "⚠" : ""}
+                  Düşük Stok
                 </p>
                 <p style={{ fontSize: "var(--ot-text-caption-size)", marginTop: "2px", color: M }}>Ürün kritik seviyede</p>
               </div>
@@ -262,9 +260,9 @@ export default async function YoneticiAnaSayfa() {
                 </div>
                 <div style={{ textAlign: "right" }}>
                   <MoneyValue amount={Number(a.paidAmount ?? 0)} semantics={kalan > 0 ? "neutral" : "expense"} size="sm" bold />
-                  {kalan < 0 && (
-                    <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-danger)" }}>
-                      <MoneyValue amount={Math.abs(kalan)} semantics="expense" size="sm" /> kalan
+                  {kalan > 0 && (
+                    <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-warning)" }}>
+                      <MoneyValue amount={kalan} semantics="neutral" size="sm" /> kalan
                     </p>
                   )}
                 </div>

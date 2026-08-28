@@ -6,9 +6,6 @@ DELETE FROM "Vehicle";
 DELETE FROM "StockPurchase";
 -- Stok kalemleri
 DELETE FROM "StockItem";
--- Tedarikçiler
-DELETE FROM "Supplier";
--- Ustalar (mechanic rollü)
-DELETE FROM "User" WHERE role = 'MECHANIC';
 -- Islem gecmisi
 DELETE FROM "ActivityLog";
+-- Tedarikçiler ve Ustalar KORUNUR

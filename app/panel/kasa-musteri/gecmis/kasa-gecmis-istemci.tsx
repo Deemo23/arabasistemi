@@ -2,12 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { kasaSil } from "@/app/actions/kasa";
-
-const para = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 0,
-});
+import { formatPara } from "@/lib/para-format";
 
 function tarihSaatYaz(iso: string) {
   const d = new Date(iso);
@@ -22,6 +17,26 @@ type Satis = {
   paymentMethod: string;
   createdAt: string;
 };
+
+function OdemeRozeti({ yontem }: { yontem: string }) {
+  const nakit = yontem === "NAKIT";
+  return (
+    <span
+      style={{
+        borderRadius: "var(--ot-radius-sm)",
+        padding: "2px 8px",
+        fontSize: "10px",
+        fontWeight: 800,
+        background: nakit ? "var(--ot-brand-subtle)" : "var(--ot-info-subtle)",
+        color: nakit ? "var(--ot-brand)" : "var(--ot-info)",
+        border: `1px solid ${nakit ? "var(--ot-brand)" : "var(--ot-info)"}`,
+        whiteSpace: "nowrap" as const,
+      }}
+    >
+      {nakit ? "Nakit" : "Havale"}
+    </span>
+  );
+}
 
 export default function KasaGecmisIstemci({
   satislar,
@@ -46,21 +61,41 @@ export default function KasaGecmisIstemci({
   const filtreliToplam = filtrelenmis.reduce((t, s) => t + s.amount, 0);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col" style={{ gap: "var(--ot-space-3)" }}>
       {/* Arama */}
-      <div className="flex items-center gap-2">
+      <div
+        className="flex gap-2"
+        style={{
+          background: "var(--ot-surface-raised)",
+          border: "1px solid var(--ot-border-subtle)",
+          borderRadius: "var(--ot-radius-sm)",
+          padding: "var(--ot-space-2) var(--ot-space-3)",
+        }}
+      >
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Ad veya işlem açıklaması ara..."
-          className="flex-1 rounded-xl px-3 py-2 text-sm outline-none"
-          style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)", color: "var(--theme-text)" }}
+          style={{
+            flex: 1,
+            border: "none",
+            background: "transparent",
+            color: "var(--ot-text-primary)",
+            fontSize: "var(--ot-text-body-size)",
+            outline: "none",
+          }}
         />
         {q && (
           <button
             onClick={() => setQ("")}
-            className="rounded-xl px-3 py-2 text-sm font-bold"
-            style={{ border: "1px solid var(--theme-border)", background: "var(--theme-surface-soft)", color: "var(--theme-muted)" }}
+            style={{
+              fontSize: "var(--ot-text-label-size)",
+              fontWeight: 700,
+              color: "var(--ot-text-muted)",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+            }}
           >
             ✕
           </button>
@@ -69,53 +104,72 @@ export default function KasaGecmisIstemci({
 
       {/* Filtrelenmiş toplam */}
       {aramaKelimesi && (
-        <p className="text-xs" style={{ color: "var(--theme-muted)" }}>
+        <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)", fontVariantNumeric: "tabular-nums" }}>
           {filtrelenmis.length} sonuç · Toplam:{" "}
-          <span style={{ color: "var(--theme-accent)", fontWeight: 700 }}>{para.format(filtreliToplam)}</span>
+          <span style={{ fontWeight: 700, color: "var(--ot-text-primary)" }}>{formatPara(filtreliToplam)}</span>
         </p>
       )}
 
       {/* Liste */}
       {filtrelenmis.length === 0 ? (
         <div
-          className="rounded-2xl p-10 text-center text-sm"
-          style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)", color: "var(--theme-muted)" }}
+          className="rounded-2xl p-8 text-center"
+          style={{
+            border: "1px solid var(--ot-border-subtle)",
+            background: "var(--ot-surface-raised)",
+            fontSize: "var(--ot-text-body-size)",
+            color: "var(--ot-text-muted)",
+          }}
         >
           {q ? "Aramanıza uygun kayıt bulunamadı." : "Henüz kasa işlemi yok."}
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <ul className="flex flex-col" style={{ gap: "var(--ot-space-2)" }}>
           {filtrelenmis.map((s) => (
-            <div
+            <li
               key={s.id}
               className="flex items-center justify-between gap-3 rounded-2xl px-4 py-3"
-              style={{ background: "var(--theme-surface)", border: "1px solid var(--theme-border)" }}
+              style={{
+                background: "var(--ot-surface-raised)",
+                border: "1px solid var(--ot-border-subtle)",
+                boxShadow: "var(--ot-shadow-sm)",
+              }}
             >
-              <div className="flex flex-1 flex-col gap-0.5 min-w-0">
+              {/* Sol: müşteri + yöntem + açıklama + tarih */}
+              <div className="min-w-0 flex-1" style={{ gap: "2px", display: "flex", flexDirection: "column" }}>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold truncate" style={{ color: "var(--theme-text)" }}>
-                    {s.customerName || "—"}
-                  </span>
                   <span
-                    className="rounded-full px-2 py-0.5 text-[10px] font-black"
                     style={{
-                      background: s.paymentMethod === "NAKIT" ? "rgba(245,197,24,0.15)" : "rgba(99,179,237,0.15)",
-                      color: s.paymentMethod === "NAKIT" ? "var(--theme-accent)" : "#63b3ed",
-                      border: `1px solid ${s.paymentMethod === "NAKIT" ? "var(--theme-accent)" : "#63b3ed"}`,
+                      fontSize: "var(--ot-text-body-size)",
+                      fontWeight: 600,
+                      color: s.customerName ? "var(--ot-text-primary)" : "var(--ot-text-muted)",
                     }}
                   >
-                    {s.paymentMethod === "NAKIT" ? "Nakit" : "Havale"}
+                    {s.customerName || "—"}
                   </span>
+                  <OdemeRozeti yontem={s.paymentMethod} />
                 </div>
                 {s.description && (
-                  <p className="text-xs truncate" style={{ color: "var(--theme-muted)" }}>{s.description}</p>
+                  <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-secondary)" }}>
+                    {s.description}
+                  </p>
                 )}
-                <p className="text-xs" style={{ color: "var(--theme-muted)" }}>{tarihSaatYaz(s.createdAt)}</p>
+                <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)", fontVariantNumeric: "tabular-nums" }}>
+                  {tarihSaatYaz(s.createdAt)}
+                </p>
               </div>
 
+              {/* Sağ: tutar + sil */}
               <div className="flex items-center gap-3 shrink-0">
-                <span className="text-lg font-black" style={{ color: "var(--theme-accent)" }}>
-                  {para.format(s.amount)}
+                <span
+                  style={{
+                    fontSize: "var(--ot-text-body-size)",
+                    fontWeight: 800,
+                    color: "var(--ot-success)",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {formatPara(s.amount)}
                 </span>
                 <button
                   disabled={silPending}
@@ -123,14 +177,22 @@ export default function KasaGecmisIstemci({
                     if (!window.confirm("Bu kaydı silmek istediğinize emin misiniz?")) return;
                     startSil(() => kasaSil(s.id));
                   }}
-                  className="text-xs font-semibold text-red-500 hover:text-red-700 disabled:opacity-50"
+                  style={{
+                    fontSize: "var(--ot-text-label-size)",
+                    fontWeight: 600,
+                    color: "var(--ot-danger)",
+                    background: "transparent",
+                    border: "none",
+                    cursor: silPending ? "not-allowed" : "pointer",
+                    opacity: silPending ? 0.5 : 1,
+                  }}
                 >
                   Sil
                 </button>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

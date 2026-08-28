@@ -4,6 +4,7 @@ import React from "react";
 
 interface FormFieldProps {
   label: string;
+  htmlFor?: string;
   required?: boolean;
   optional?: boolean;   /* "(isteğe bağlı)" etiketi göster */
   error?: string;
@@ -16,6 +17,7 @@ interface FormFieldProps {
 
 export default function FormField({
   label,
+  htmlFor,
   required = false,
   optional = false,
   error,
@@ -37,6 +39,7 @@ export default function FormField({
           </span>
         )}
         <label
+          htmlFor={htmlFor}
           style={{
             fontSize: isCompact ? "var(--ot-text-label-size)" : "1rem",
             fontWeight: "var(--ot-text-label-weight)" as React.CSSProperties["fontWeight"],
@@ -44,6 +47,7 @@ export default function FormField({
             textTransform: isCompact ? "uppercase" : undefined,
             color: "var(--ot-text-primary)",
             lineHeight: 1,
+            cursor: htmlFor ? "pointer" : undefined,
           }}
         >
           {label}

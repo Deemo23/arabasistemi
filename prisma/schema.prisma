@@ -38,15 +38,16 @@ model Business {
   name      String
   createdAt DateTime @default(now())
 
-  users          User[]
-  vehicles       Vehicle[]
-  stockItems     StockItem[]
-  stockPurchases StockPurchase[]
-  suppliers      Supplier[]
-  activityLogs   ActivityLog[]
-  partUploads    PartUpload[]
-  invoices       Invoice[]
-  cashSales      CashSale[]
+  users             User[]
+  vehicles          Vehicle[]
+  stockItems        StockItem[]
+  stockPurchases    StockPurchase[]
+  suppliers         Supplier[]
+  activityLogs      ActivityLog[]
+  partUploads       PartUpload[]
+  invoices          Invoice[]
+  cashSales         CashSale[]
+  supplierPayments  SupplierPayment[]
 }
 
 model ActivityLog {
@@ -93,10 +94,11 @@ model Supplier {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  business       Business        @relation(fields: [businessId], references: [id])
-  stockPurchases StockPurchase[]
-  stockItems     StockItem[]
-  parts          Part[]
+  business         Business          @relation(fields: [businessId], references: [id])
+  stockPurchases   StockPurchase[]
+  stockItems       StockItem[]
+  parts            Part[]
+  supplierPayments SupplierPayment[]
 
   @@index([businessId])
 }
@@ -149,9 +151,10 @@ model Vehicle {
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
-  createdBy User     @relation("VehicleCreatedBy", fields: [createdById], references: [id])
-  business  Business @relation(fields: [businessId], references: [id])
-  parts     Part[]
+  createdBy        User              @relation("VehicleCreatedBy", fields: [createdById], references: [id])
+  business         Business          @relation(fields: [businessId], references: [id])
+  parts            Part[]
+  supplierPayments SupplierPayment[]
 
   @@index([businessId])
   @@index([createdById])
@@ -285,4 +288,25 @@ model CashSale {
   amount        Decimal
   paymentMethod String        @default("NAKIT")
   createdAt     DateTime      @default(now())
+}
+
+/** Tedarikçiye yapılan ödeme kaydı (POS veya Manuel) */
+model SupplierPayment {
+  id          String    @id @default(cuid())
+  supplierId  String
+  businessId  String
+  amount      Decimal
+  type        String    // "POS" | "MANUEL"
+  note        String?
+  vehicleId   String?   // POS ödemelerinde hangi araçtan geldiği
+  createdAt   DateTime  @default(now())
+
+  supplier    Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  business    Business  @relation(fields: [businessId], references: [id])
+  vehicle     Vehicle?  @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
+
+  @@index([supplierId])
+  @@index([businessId])
+  @@index([vehicleId])
+  @@index([createdAt])
 }

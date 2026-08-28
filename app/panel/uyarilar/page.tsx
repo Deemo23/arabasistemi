@@ -2,12 +2,14 @@ import Link from "next/link";
 import { verifyAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { tarihSaatYaz } from "@/lib/tarih";
+import { formatPara } from "@/lib/para-format";
+import EmptyState from "@/components/ui/EmptyState";
 
-const para = new Intl.NumberFormat("tr-TR", {
-  style: "currency",
-  currency: "TRY",
-  maximumFractionDigits: 0,
-});
+const UyariIkon = () => (
+  <svg width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.2}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+  </svg>
+);
 
 export default async function UyarilarPage() {
   const session = await verifyAdmin();
@@ -20,64 +22,145 @@ export default async function UyarilarPage() {
   });
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
-      <div>
-        <p className="text-xs font-bold text-[var(--theme-muted)]">Uyarılar</p>
-        <h1 className="text-xl font-black text-zinc-900">Düşük Stok Uyarıları</h1>
-        <p className="mt-1 text-xs text-zinc-500">
-          Adedi 2 veya daha az olan parçalar burada listelenir.
-        </p>
+    <div
+      className="mx-auto flex w-full max-w-4xl flex-col"
+      data-density="compact"
+      style={{ gap: "var(--ot-space-4)" }}
+    >
+      {/* ── Başlık ──────────────────────────────────────────────── */}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p style={{
+            fontSize: "var(--ot-text-label-size)",
+            fontWeight: 700,
+            letterSpacing: "var(--ot-text-label-spacing)",
+            textTransform: "uppercase",
+            color: "var(--ot-text-muted)",
+          }}>
+            Stok
+          </p>
+          <h1 style={{
+            fontSize: "var(--ot-text-display-size)",
+            fontWeight: "var(--ot-text-display-weight)" as React.CSSProperties["fontWeight"],
+            color: "var(--ot-text-primary)",
+            lineHeight: "var(--ot-text-display-lh)",
+          }}>
+            Düşük Stok Uyarıları
+          </h1>
+          <p style={{ marginTop: "2px", fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)" }}>
+            {dusukStoklar.length > 0
+              ? `${dusukStoklar.length} kalem — adedi 2 veya daha az olan parçalar`
+              : "Adedi 2 veya daha az olan parçalar burada listelenir."}
+          </p>
+        </div>
+        <Link
+          href="/panel/stok-alim"
+          style={{
+            borderRadius: "var(--ot-radius-sm)",
+            background: "var(--ot-brand)",
+            color: "var(--ot-brand-text)",
+            padding: "6px 14px",
+            fontSize: "var(--ot-text-label-size)",
+            fontWeight: 800,
+          }}
+        >
+          + Stok Alımı
+        </Link>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+      {/* ── Liste / Boş Durum ───────────────────────────────────── */}
+      <div
+        className="overflow-hidden rounded-2xl"
+        style={{
+          background: "var(--ot-surface-raised)",
+          border: "1px solid var(--ot-border-subtle)",
+          boxShadow: "var(--ot-shadow-sm)",
+        }}
+      >
         {dusukStoklar.length === 0 ? (
-          <p className="p-4 text-center text-sm text-zinc-500">
-            Şu an düşük stok uyarısı yok.
-          </p>
+          <EmptyState
+            icon={<UyariIkon />}
+            title="Şu an düşük stok uyarısı yok."
+            description="Tüm parçaların adedi 2'nin üzerinde. Stok azaldıkça buraya listelenir."
+          />
         ) : (
-          <div className="divide-y divide-zinc-100">
+          <ul className="flex flex-col divide-y" style={{ borderColor: "var(--ot-border-subtle)" }}>
             {dusukStoklar.map((stok) => (
-              <Link
-                key={stok.id}
-                href={`/panel/stok/${stok.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-zinc-50"
-              >
-                <div>
-                  <p className="text-sm font-bold text-zinc-900">
-                      {stok.name}
-                      {stok.partNo && (
-                        <span className="ml-2 text-xs font-mono font-normal text-zinc-400">#{stok.partNo}</span>
-                      )}
-                    </p>
-                  <p className="text-xs text-zinc-500">
-                    Alım {para.format(Number(stok.buyPrice))} · Satış{" "}
-                    {para.format(Number(stok.sellPrice))}
-                  </p>
-                  <p className="text-[11px] text-zinc-400">
-                    Son güncelleme: {tarihSaatYaz(stok.updatedAt)}
-                  </p>
-                </div>
-                <span
-                  className={`rounded-full px-2.5 py-1 text-xs font-bold ${
-                    stok.quantity === 0
-                      ? "bg-red-100 text-red-800"
-                      : "bg-amber-100 text-amber-800"
-                  }`}
+              <li key={stok.id}>
+                <Link
+                  href={`/panel/stok/${stok.id}`}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-[var(--ot-surface-sunken)]"
                 >
-                  {stok.quantity === 0 ? "Tükendi" : `${stok.quantity} adet kaldı`}
-                </span>
-              </Link>
+                  {/* Sol: ad + parça no + fiyatlar + tarih */}
+                  <div className="flex flex-col" style={{ gap: "2px" }}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span style={{
+                        fontSize: "var(--ot-text-body-size)",
+                        fontWeight: 700,
+                        color: "var(--ot-text-primary)",
+                      }}>
+                        {stok.name}
+                      </span>
+                      {stok.brand && (
+                        <span style={{
+                          fontSize: "10px",
+                          fontWeight: 600,
+                          background: "var(--ot-surface-overlay)",
+                          color: "var(--ot-text-secondary)",
+                          border: "1px solid var(--ot-border-subtle)",
+                          borderRadius: "var(--ot-radius-sm)",
+                          padding: "1px 6px",
+                        }}>
+                          {stok.brand}
+                        </span>
+                      )}
+                      {stok.partNo && (
+                        <span style={{
+                          fontSize: "10px",
+                          fontWeight: 600,
+                          background: "var(--ot-info-subtle)",
+                          color: "var(--ot-info)",
+                          border: "1px solid var(--ot-info)",
+                          borderRadius: "var(--ot-radius-sm)",
+                          padding: "1px 6px",
+                          fontVariantNumeric: "tabular-nums",
+                        }}>
+                          #{stok.partNo}
+                        </span>
+                      )}
+                    </div>
+                    <p style={{ fontSize: "var(--ot-text-caption-size)", color: "var(--ot-text-muted)", fontVariantNumeric: "tabular-nums" }}>
+                      Alış: {formatPara(Number(stok.buyPrice))} · Satış: {formatPara(Number(stok.sellPrice))}
+                    </p>
+                    <p style={{ fontSize: "11px", color: "var(--ot-text-muted)", fontVariantNumeric: "tabular-nums" }}>
+                      Son güncelleme: {tarihSaatYaz(stok.updatedAt)}
+                    </p>
+                  </div>
+
+                  {/* Sağ: adet rozeti */}
+                  <span style={{
+                    borderRadius: "999px",
+                    padding: "4px 12px",
+                    fontSize: "var(--ot-text-label-size)",
+                    fontWeight: 800,
+                    fontVariantNumeric: "tabular-nums",
+                    flexShrink: 0,
+                    background: stok.quantity === 0
+                      ? "var(--ot-danger-subtle)"
+                      : "var(--ot-warning-subtle)",
+                    color: stok.quantity === 0
+                      ? "var(--ot-danger)"
+                      : "var(--ot-warning)",
+                    border: `1px solid ${stok.quantity === 0 ? "var(--ot-danger)" : "var(--ot-warning)"}`,
+                  }}>
+                    {stok.quantity === 0 ? "Tükendi" : `${stok.quantity} adet kaldı`}
+                  </span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
-
-      <Link
-        href="/panel/stok-alim"
-        className="text-sm font-semibold text-[var(--theme-accent)] hover:underline"
-      >
-        Stok alımı kaydet →
-      </Link>
     </div>
   );
 }

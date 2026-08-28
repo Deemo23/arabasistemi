@@ -87,6 +87,7 @@ export async function tedarikciGuncelle(
   if (!mevcut) return { hata: "Tedarikçi bulunamadı." };
 
   const { name, phone, email, address, note } = dogrulanmis.data;
+  const isimDegisti = name !== mevcut.name;
 
   await prisma.supplier.update({
     where: { id: tedarikciId },
@@ -99,6 +100,20 @@ export async function tedarikciGuncelle(
     },
   });
 
+  // İsim değiştiyse denormalize metin kopyalarını güncelle
+  if (isimDegisti) {
+    await Promise.all([
+      prisma.stockItem.updateMany({
+        where: { supplierId: tedarikciId, businessId: session.businessId },
+        data: { supplier: name },
+      }),
+      prisma.stockPurchase.updateMany({
+        where: { supplierId: tedarikciId, businessId: session.businessId },
+        data: { supplier: name },
+      }),
+    ]);
+  }
+
   await logKaydet({
     businessId: session.businessId,
     userId: session.userId,
@@ -107,10 +122,60 @@ export async function tedarikciGuncelle(
     entity: "Supplier",
     entityId: tedarikciId,
     entityName: name,
+    detail: isimDegisti ? `İsim değişti: ${mevcut.name} → ${name}` : undefined,
   });
 
   revalidatePath("/panel/tedarikciler");
   revalidatePath(`/panel/tedarikciler/${tedarikciId}`);
+  revalidatePath("/panel/stok");
+  return { basarili: true };
+}
+
+export type BorcOdeFormState = { hata?: string; basarili?: boolean } | undefined;
+
+export async function tedarikciBorcOde(
+  tedarikciId: string,
+  _state: BorcOdeFormState,
+  formData: FormData
+): Promise<BorcOdeFormState> {
+  const session = await verifyAdmin();
+
+  const t = await prisma.supplier.findFirst({
+    where: { id: tedarikciId, businessId: session.businessId },
+    select: { name: true },
+  });
+  if (!t) return { hata: "Tedarikçi bulunamadı." };
+
+  const amountHam = String(formData.get("amount") ?? "").trim().replace(",", ".");
+  const note = String(formData.get("note") ?? "").trim() || null;
+
+  if (!amountHam || !/^\d+(\.\d{1,2})?$/.test(amountHam) || parseFloat(amountHam) <= 0) {
+    return { hata: "Geçerli bir tutar girin." };
+  }
+
+  await prisma.supplierPayment.create({
+    data: {
+      supplierId: tedarikciId,
+      businessId: session.businessId,
+      amount: parseFloat(amountHam),
+      type: "MANUEL",
+      note,
+    },
+  });
+
+  await logKaydet({
+    businessId: session.businessId,
+    userId: session.userId,
+    userName: session.name,
+    action: "TEDARIKCI_BORC_ODENDI",
+    entity: "Supplier",
+    entityId: tedarikciId,
+    entityName: t.name,
+    detail: `Manuel ödeme: ${amountHam} TL${note ? ` · ${note}` : ""}`,
+  });
+
+  revalidatePath(`/panel/tedarikciler/${tedarikciId}`);
+  revalidatePath("/panel/tedarikciler");
   return { basarili: true };
 }
 
